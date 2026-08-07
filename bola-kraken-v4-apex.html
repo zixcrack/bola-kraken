@@ -1,0 +1,4142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BOLA KRAKEN v4.0 APEX</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+:root {
+  --bg-deep: #010204;
+  --bg-panel: #070a10;
+  --bg-surface: #0c1018;
+  --bg-elevated: #121722;
+  --bg-hover: #181e2c;
+  --bg-selected: #1a2438;
+  --accent: #00ff9d;
+  --accent-dim: #00c77a;
+  --accent-glow: rgba(0, 255, 157, 0.18);
+  --accent-strong: rgba(0, 255, 157, 0.35);
+  --danger: #ff2d55;
+  --danger-glow: rgba(255, 45, 85, 0.25);
+  --warning: #ffb020;
+  --warning-glow: rgba(255, 176, 32, 0.2);
+  --info: #3b9eff;
+  --info-glow: rgba(59, 158, 255, 0.18);
+  --purple: #b44aff;
+  --cyan: #00e5ff;
+  --text-primary: #e8edf5;
+  --text-secondary: #8b95a8;
+  --text-muted: #4a5368;
+  --border: #161c2a;
+  --border-bright: #252d40;
+  --border-accent: rgba(0, 255, 157, 0.4);
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+  --font-ui: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --radius: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.6);
+  --shadow-md: 0 4px 20px rgba(0,0,0,0.7);
+  --transition: 0.12s ease;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 12.5px; -webkit-font-smoothing: antialiased; }
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.035) 2px, rgba(0,0,0,0.035) 4px);
+  pointer-events: none;
+  z-index: 9998;
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #000; }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+::selection { background: var(--accent-strong); color: #000; }
+
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  height: 46px;
+  flex-shrink: 0;
+  z-index: 50;
+  box-shadow: var(--shadow-sm);
+}
+
+#logo {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  text-shadow: 0 0 18px var(--accent-glow);
+}
+
+#logo .pulse { animation: neon-pulse 2.4s ease-in-out infinite; }
+@keyframes neon-pulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
+
+.version-badge {
+  background: rgba(0,255,157,0.1);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 1px 8px;
+  font-size: 8px;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+#drop-zone {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  height: 32px;
+  background: var(--bg-surface);
+  border: 1.5px dashed var(--border-bright);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+  min-width: 180px;
+}
+
+#drop-zone:hover, #drop-zone.dragover {
+  border-color: var(--accent);
+  background: rgba(0,255,157,0.03);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+#drop-zone.dragover { animation: pulse-border 0.7s ease-in-out infinite; }
+@keyframes pulse-border {
+  0%,100%{border-color:var(--accent)} 50%{border-color:#00aaff}
+}
+
+#drop-zone input[type=file] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+
+#drop-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#drop-label strong { color: var(--accent); font-weight: 700; }
+
+#drop-zone.has-file {
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgba(0,255,157,0.02);
+}
+
+.progress-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+  box-shadow: 0 0 10px var(--accent-glow);
+  width: 0%;
+}
+
+#search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#search-input {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  padding: 5px 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  width: 170px;
+  outline: none;
+  transition: var(--transition);
+}
+
+#search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.topbar-btn {
+  padding: 5px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topbar-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--border-bright);
+}
+
+.topbar-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+#export-btn {
+  padding: 5px 14px;
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  color: #000;
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  box-shadow: 0 0 22px var(--accent-glow);
+  transition: var(--transition);
+}
+
+#export-btn:hover {
+  background: #00e68a;
+  transform: translateY(-1px);
+  box-shadow: 0 0 30px var(--accent-glow);
+}
+
+#reset-btn { color: var(--danger); border-color: var(--danger); }
+#reset-btn:hover { background: rgba(255,45,85,0.12); }
+
+#stats-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  height: 28px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: var(--transition);
+  user-select: none;
+}
+
+.stat-pill:hover { background: var(--bg-hover); }
+.stat-pill.active {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.stat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.stat-val { color: var(--text-primary); font-weight: 700; }
+
+#filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 14px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.filter-label {
+  font-size: 8px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  margin-right: 4px;
+}
+
+.filter-chip {
+  padding: 3px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.filter-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--border-bright);
+  background: var(--bg-hover);
+}
+
+.filter-chip.active {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.filter-chip.noise-mode {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+.filter-chip.noise-mode.active {
+  background: var(--warning);
+  color: #000;
+}
+
+#workspace {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+#left-panel {
+  width: 440px;
+  min-width: 280px;
+  max-width: 70vw;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--bg-surface);
+  overflow: hidden;
+  position: relative;
+}
+
+#resize-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  z-index: 10;
+  transition: background 0.15s;
+}
+#resize-handle:hover, #resize-handle.dragging {
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+#left-toolbar {
+  display: flex;
+  gap: 4px;
+  padding: 5px 10px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.mini-btn {
+  font-size: 8px;
+  padding: 3px 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.mini-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+.mini-btn.active {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+#list-count {
+  margin-left: auto;
+  font-size: 8px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+#list-header {
+  display: grid;
+  grid-template-columns: 46px 42px 1fr 52px 44px 44px 36px;
+  padding: 4px 10px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  font-size: 8px;
+  color: var(--text-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+#candidate-list {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.cand-row {
+  display: grid;
+  grid-template-columns: 46px 42px 1fr 52px 44px 44px 36px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: var(--transition);
+  align-items: center;
+  min-height: 30px;
+}
+
+.cand-row:hover { background: var(--bg-hover); }
+.cand-row.selected {
+  background: var(--bg-selected);
+  border-left: 3px solid var(--accent);
+  box-shadow: inset 2px 0 14px var(--accent-glow);
+}
+
+.cand-row.critical { border-left: 3px solid var(--danger); }
+.cand-row.high { border-left: 3px solid var(--warning); }
+.cand-row.triaged-fp { opacity: 0.45; }
+.cand-row.triaged-confirmed { border-left: 3px solid var(--accent); }
+
+.method-tag {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+.method-GET { color: #4caf50; background: rgba(76,175,80,0.12); }
+.method-POST { color: #ff9800; background: rgba(255,152,0,0.12); }
+.method-PUT { color: #2196f3; background: rgba(33,150,243,0.12); }
+.method-DELETE { color: #f44336; background: rgba(244,67,54,0.12); }
+.method-PATCH { color: #9c27b0; background: rgba(156,39,176,0.12); }
+
+.status-tag {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.status-2xx { color: #4caf50; }
+.status-3xx { color: #2196f3; }
+.status-4xx { color: #ffa000; }
+.status-5xx { color: #f44336; }
+
+.cand-path {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+.cand-score {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.score-crit { color: var(--danger); }
+.score-high { color: var(--warning); }
+.score-med { color: #ffc107; }
+.score-low { color: var(--info); }
+
+.cand-conf {
+  font-size: 8px;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+.cand-cvss {
+  font-size: 8px;
+  text-align: center;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cand-triage {
+  font-size: 11px;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0.6;
+}
+.cand-triage:hover { opacity: 1; }
+
+#right-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-deep);
+}
+
+#detail-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 12px 0;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.dtab {
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 500;
+  transition: var(--transition);
+  position: relative;
+  bottom: -1px;
+  white-space: nowrap;
+}
+
+.dtab:hover { color: var(--text-primary); background: var(--bg-hover); }
+.dtab.active {
+  color: var(--text-primary);
+  background: var(--bg-deep);
+  border-color: var(--border);
+  border-bottom-color: var(--bg-deep);
+}
+
+.dtab .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  background: var(--accent);
+  color: #000;
+  border-radius: 8px;
+  font-size: 8px;
+  font-weight: 700;
+  margin-left: 5px;
+}
+
+.dtab .badge.crit {
+  background: var(--danger);
+  color: #fff;
+  animation: badge-pulse 1.8s infinite;
+}
+
+@keyframes badge-pulse {
+  0%,100%{opacity:1} 50%{opacity:0.55}
+}
+
+#detail-body {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-view {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+  padding: 12px;
+}
+
+.panel-view.visible { display: flex; }
+
+#empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+  gap: 10px;
+  text-align: center;
+  padding: 30px;
+}
+
+#empty-state h2 {
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#empty-state p {
+  font-size: 11px;
+  max-width: 520px;
+  line-height: 1.6;
+}
+
+.finding-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  margin-bottom: 9px;
+  transition: var(--transition);
+}
+
+.finding-card:hover {
+  border-color: var(--border-bright);
+  box-shadow: 0 0 18px rgba(255,45,85,0.1);
+}
+
+.finding-card.high { border-left-color: var(--warning); }
+.finding-card.medium { border-left-color: #ffc107; }
+.finding-card.low { border-left-color: var(--info); }
+
+.finding-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.finding-title {
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--danger);
+  flex: 1;
+}
+
+.finding-card.high .finding-title { color: var(--warning); }
+.finding-card.medium .finding-title { color: #ffc107; }
+
+.sev-badge {
+  font-size: 7px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+.sev-critical { background: rgba(255,45,85,0.2); color: var(--danger); border: 1px solid var(--danger); }
+.sev-high { background: rgba(255,176,32,0.2); color: var(--warning); border: 1px solid var(--warning); }
+.sev-medium { background: rgba(255,193,7,0.15); color: #ffc107; border: 1px solid #ffc107; }
+.sev-low { background: rgba(59,158,255,0.15); color: var(--info); border: 1px solid var(--info); }
+
+.conf-badge {
+  font-size: 7px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.conf-HIGH { background: rgba(255,45,85,0.18); color: var(--danger); }
+.conf-MEDIUM { background: rgba(255,176,32,0.18); color: var(--warning); }
+.conf-LOW { background: rgba(59,158,255,0.15); color: var(--info); }
+
+.cvss-badge {
+  font-size: 7px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(0,255,157,0.12);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.finding-desc {
+  font-size: 10px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  margin-bottom: 7px;
+}
+
+.finding-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 9px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+}
+
+.finding-evidence {
+  background: #05070c;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--cyan);
+  max-height: 110px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin-bottom: 7px;
+}
+
+.finding-reco {
+  background: rgba(255,176,32,0.07);
+  border-left: 3px solid var(--warning);
+  padding: 6px 10px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 9px;
+  color: var(--warning);
+  line-height: 1.5;
+}
+
+.finding-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.act-btn {
+  padding: 3px 9px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-size: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.act-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--border-bright);
+}
+
+.act-btn.primary {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.act-btn.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.dash-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.dash-card-label {
+  font-size: 8px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 4px;
+}
+
+.dash-card-value {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.dash-card-sub {
+  font-size: 9px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.reg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9px;
+}
+
+.reg-table th {
+  text-align: left;
+  padding: 6px 8px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 8px;
+  letter-spacing: 0.4px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.reg-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+
+.reg-table tr:hover td { background: var(--bg-hover); }
+
+.id-chip {
+  display: inline-block;
+  background: rgba(0,229,255,0.1);
+  color: var(--cyan);
+  padding: 1px 5px;
+  border-radius: 2px;
+  margin: 1px 2px;
+  font-size: 8px;
+}
+
+#rr-bar {
+  display: flex;
+  gap: 6px;
+  padding: 5px 12px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+#rr-split {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.rr-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rr-pane + .rr-pane { border-left: 1px solid var(--border); }
+
+.rr-tabs {
+  display: flex;
+  padding: 3px 10px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  gap: 3px;
+}
+
+.rr-tab {
+  padding: 3px 9px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.rr-tab:hover { color: var(--text-primary); }
+.rr-tab.active {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.rr-content {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.rr-content b { color: var(--cyan); }
+
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+}
+
+.modal-overlay.visible { display: flex; }
+
+.modal-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  width: 720px;
+  max-height: 86vh;
+  overflow-y: auto;
+  box-shadow: 0 0 50px rgba(0,0,0,0.85);
+}
+
+.modal-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.modal-textarea {
+  width: 100%;
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 10px;
+  resize: vertical;
+  min-height: 280px;
+  line-height: 1.45;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 7px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.modal-btn {
+  padding: 5px 14px;
+  border-radius: var(--radius);
+  font-size: 10px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  transition: var(--transition);
+}
+
+.modal-btn:hover { background: var(--bg-hover); }
+.modal-btn.primary {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.fmt-btn {
+  padding: 4px 11px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.fmt-btn.active {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toast {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  font-size: 11px;
+  box-shadow: 0 0 22px var(--accent-glow);
+  z-index: 9999;
+  animation: toast-in 0.2s ease-out;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.no-results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+  gap: 6px;
+}
+
+.section-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 12px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  letter-spacing: 0.3px;
+}
+
+.kv-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 3px;
+  font-size: 10px;
+}
+
+.kv-key {
+  color: var(--text-muted);
+  min-width: 110px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+}
+
+.kv-val {
+  color: var(--text-primary);
+  word-break: break-all;
+  font-family: var(--font-mono);
+}
+
+.hunter-note {
+  background: rgba(0,229,255,0.06);
+  border-left: 3px solid var(--cyan);
+  padding: 8px 12px;
+  margin: 10px 0;
+  font-size: 10px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.sniper-btn {
+  background: var(--danger-glow);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.sniper-btn:hover {
+  background: rgba(255,45,85,0.18);
+  color: #ff5580;
+}
+
+#session-badge {
+  margin-left: 8px;
+  color: var(--cyan);
+  font-weight: 700;
+  font-size: 9px;
+}
+
+.cvss-vector {
+  background: rgba(0,255,157,0.08);
+  border: 1px solid var(--accent);
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--accent);
+  margin: 8px 0;
+  word-break: break-all;
+}
+
+.invictus-extra-panel {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.triage-btn {
+  padding: 2px 8px;
+  font-size: 9px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.triage-btn:hover { background: var(--bg-hover); }
+.triage-btn.active-confirmed {
+  background: rgba(0,255,157,0.15);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.triage-btn.active-fp {
+  background: rgba(255,45,85,0.12);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.triage-btn.active-interesting {
+  background: rgba(255,176,32,0.12);
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-bright);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-secondary);
+}
+
+.diff-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.diff-only-a { color: var(--danger); }
+.diff-only-b { color: var(--accent); }
+.diff-shared { color: var(--cyan); }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div id="logo">
+    <span class="pulse">🦑</span>
+    KRAKEN <span style="color:var(--text-secondary);font-weight:400;">BOLA</span>
+    <span class="version-badge">v4.0 APEX</span>
+  </div>
+  <div id="drop-zone">
+    <input type="file" id="file-input" accept=".har,.json" multiple />
+    <div id="drop-label">📡 Arrastra 1 o más <strong>HAR</strong> (User A + User B) → caza BOLA multi-sesión</div>
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+  <div id="search-box">
+    <input type="text" id="search-input" placeholder="Filtrar path / ID / param…  (Ctrl+K)" autocomplete="off" />
+  </div>
+  <button class="topbar-btn" id="export-btn" disabled>⬇ REPORT</button>
+  <button class="topbar-btn" id="reset-btn">RESET</button>
+</div>
+
+<div id="stats-strip">
+  <span style="color:var(--accent);font-weight:700;margin-right:6px;">KRAKEN v4.0 APEX</span>
+  <div class="stat-pill" data-filter="all">
+    <span class="stat-dot" style="background:var(--accent)"></span>
+    TOTAL: <span class="stat-val" id="stat-total">0</span>
+  </div>
+  <div class="stat-pill" data-filter="critical">
+    <span class="stat-dot" style="background:var(--danger)"></span>
+    CRITICAL: <span class="stat-val" id="stat-critical">0</span>
+  </div>
+  <div class="stat-pill" data-filter="high">
+    <span class="stat-dot" style="background:var(--warning)"></span>
+    HIGH: <span class="stat-val" id="stat-high">0</span>
+  </div>
+  <div class="stat-pill" data-filter="cross-session">
+    <span class="stat-dot" style="background:#e91e63"></span>
+    CROSS-SESSION: <span class="stat-val" id="stat-cross-session">0</span>
+  </div>
+  <div class="stat-pill" data-filter="graphql">
+    <span class="stat-dot" style="background:var(--purple)"></span>
+    GQL: <span class="stat-val" id="stat-graphql">0</span>
+  </div>
+  <span style="margin-left:auto;color:var(--text-muted)">
+    IDs: <span class="stat-val" id="stat-ids">0</span> ·
+    Endpoints: <span class="stat-val" id="stat-eps">0</span> ·
+    CVSS 9.0+: <span class="stat-val" id="stat-critical-cvss">0</span>
+  </span>
+  <span id="session-badge"></span>
+</div>
+
+<div id="filter-bar">
+  <span class="filter-label">VISTA</span>
+  <button class="filter-chip active" data-view="candidates">Candidatos</button>
+  <button class="filter-chip" data-view="cross-session">Cross-Session</button>
+  <button class="filter-chip" data-view="graphql">GraphQL</button>
+  <button class="filter-chip" data-view="timestamp">Timestamp</button>
+  <button class="filter-chip" data-view="cors">CORS+BOLA</button>
+  <span style="width:12px"></span>
+  <span class="filter-label">SEVERIDAD</span>
+  <button class="filter-chip active" data-sev="all">ALL</button>
+  <button class="filter-chip" data-sev="critical">CRITICAL</button>
+  <button class="filter-chip" data-sev="high">HIGH</button>
+  <button class="filter-chip" data-sev="medium">MEDIUM</button>
+  <span style="width:12px"></span>
+  <button class="filter-chip noise-mode" id="noise-toggle" title="Oculta LOW + MEDIUM de bajo valor">🔇 Noise Filter</button>
+</div>
+
+<div id="workspace">
+  <div id="left-panel">
+    <div id="resize-handle"></div>
+    <div id="left-toolbar">
+      <button class="mini-btn active" id="sort-score">⚠ Score</button>
+      <button class="mini-btn" id="sort-cvss">CVSS</button>
+      <button class="mini-btn" id="sort-conf">Conf</button>
+      <button class="mini-btn" id="sort-path">Path</button>
+      <span id="list-count">0 items</span>
+    </div>
+    <div id="list-header">
+      <span>Method</span><span>Sev</span><span>Path / Evidence</span><span>Score</span><span>CVSS</span><span>Conf</span><span>✓</span>
+    </div>
+    <div id="candidate-list">
+      <div class="no-results">📂 Carga un HAR de producción para iniciar el motor BOLA</div>
+    </div>
+  </div>
+
+  <div id="right-panel">
+    <div id="detail-tabs">
+      <button class="dtab active" data-tab="dashboard">📊 Dashboard</button>
+      <button class="dtab" data-tab="findings">🎯 Findings <span class="badge" id="badge-findings">0</span></button>
+      <button class="dtab" data-tab="registry">🧬 Object Registry</button>
+      <button class="dtab" data-tab="graph">🕸️ Relations</button>
+      <button class="dtab" data-tab="diff">🔀 Session Diff</button>
+      <button class="dtab" data-tab="evidence">🔍 Evidence</button>
+      <button class="dtab" data-tab="reqres">📨 Req/Res</button>
+    </div>
+    <div id="detail-body">
+      <div id="empty-state">
+        <div style="font-size:52px;line-height:1">🦑</div>
+        <h2>BOLA KRAKEN v4.0 APEX</h2>
+        <p>
+          Motor de detección BOLA de alta precisión.<br>
+          Multi-sesión · GraphQL mutations · Cross-Auth · CVSS 3.1 · Timestamp · CORS+BOLA · Sequential/Arithmetic · Harvest · Ownership · Echo · Mass-Body · Triage · Burp/ffuf export · Session Diff<br><br>
+          Extrae IDs de path, query, body, GraphQL variables, headers y respuestas.<br>
+          Correlaciona sesiones (User A + User B), métodos, autenticación y contexto temporal.<br>
+          Genera candidatos de alta confianza listos para validación manual y reporte HackerOne.
+        </p>
+        <p style="font-size:10px;color:var(--text-muted);margin-top:8px">
+          v4.0 APEX — filtros anti-ruido endurecidos + triage + export Burp/ffuf + Session Diff + keyboard nav.
+        </p>
+        <p style="font-size:10px;color:var(--text-muted);margin-top:12px">
+          Atajos: <span class="kbd">j</span>/<span class="kbd">k</span> navegar · <span class="kbd">Enter</span> seleccionar · <span class="kbd">Ctrl+K</span> buscar · <span class="kbd">Esc</span> cerrar
+        </p>
+      </div>
+
+      <div class="panel-view" id="view-dashboard">
+        <div class="dash-grid" id="dash-cards"></div>
+        <div id="dash-chart-wrap" style="height:180px;margin-bottom:14px">
+          <canvas id="dash-chart"></canvas>
+        </div>
+        <div class="section-title">Top hallazgos por CVSS</div>
+        <div id="dash-top-findings"></div>
+      </div>
+
+      <div class="panel-view" id="view-findings"></div>
+
+      <div class="panel-view" id="view-registry">
+        <div class="section-title">Registro de Identificadores de Objeto</div>
+        <div id="registry-content"></div>
+      </div>
+
+      <div class="panel-view" id="view-graph">
+        <div class="section-title">Relaciones ID ↔ Endpoint ↔ Método</div>
+        <div id="graph-content"></div>
+      </div>
+
+      <div class="panel-view" id="view-diff">
+        <div class="section-title">Diff entre sesiones (User A vs User B)</div>
+        <div id="diff-content"><div class="no-results">Carga al menos 2 HARs para ver el diff de sesiones</div></div>
+      </div>
+
+      <div class="panel-view" id="view-evidence">
+        <div class="section-title">Cadena de evidencia del candidato seleccionado</div>
+        <div id="evidence-content"><div class="no-results">Selecciona un candidato en la lista izquierda</div></div>
+      </div>
+
+      <div class="panel-view" id="view-reqres" style="padding:0">
+        <div id="rr-bar">
+          <span id="rr-method"></span>
+          <span id="rr-url" style="flex:1;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis"></span>
+          <span id="rr-status"></span>
+          <span id="rr-time" style="color:var(--text-muted)"></span>
+        </div>
+        <div id="rr-split">
+          <div class="rr-pane">
+            <div class="rr-tabs">
+              <button class="rr-tab active" data-side="req" data-part="headers">Headers</button>
+              <button class="rr-tab" data-side="req" data-part="body">Body</button>
+              <button class="rr-tab" data-side="req" data-part="cookies">Cookies</button>
+            </div>
+            <div class="rr-content" id="rr-req"></div>
+          </div>
+          <div class="rr-pane">
+            <div class="rr-tabs">
+              <button class="rr-tab active" data-side="res" data-part="headers">Headers</button>
+              <button class="rr-tab" data-side="res" data-part="body">Body</button>
+            </div>
+            <div class="rr-content" id="rr-res"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="export-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-title">📦 Exportar Reporte BOLA (HackerOne Ready)</div>
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+      <button class="fmt-btn active" data-fmt="markdown">Markdown</button>
+      <button class="fmt-btn" data-fmt="json">JSON</button>
+      <button class="fmt-btn" data-fmt="json-secure">JSON Secure</button>
+      <button class="fmt-btn" data-fmt="csv">CSV</button>
+      <button class="fmt-btn" data-fmt="h1">HackerOne</button>
+      <button class="fmt-btn" data-fmt="burp">Burp</button>
+      <button class="fmt-btn" data-fmt="ffuf">ffuf</button>
+    </div>
+    <textarea class="modal-textarea" id="export-textarea" readonly></textarea>
+    <div class="modal-footer">
+      <button class="modal-btn" id="modal-cancel">Cancelar</button>
+      <button class="modal-btn primary" id="modal-download">⬇ Descargar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   BOLA KRAKEN v4.0 APEX
+   Multi-Session · CVSS 3.1 · GraphQL · Cross-Auth · Triage · Burp/ffuf ·
+   Session Diff · Keyboard Nav · Aggressive Anti-Noise · High-Value Boost
+   ============================================================================ */
+
+const STATE = {
+  entries: [],
+  normalized: [],
+  primaryHosts: [],
+  idRegistry: null,
+  endpointMap: null,
+  findings: [],
+  selectedFinding: null,
+  selectedEntry: null,
+  viewMode: 'candidates',
+  severityFilter: 'all',
+  sortMode: 'score',
+  searchQuery: '',
+  exportFormat: 'markdown',
+  charts: {},
+  sessions: [],
+  sessionCounter: 0,
+  triage: {},          // findingId → 'confirmed' | 'fp' | 'interesting'
+  noiseFilter: false,
+  selectedIndex: -1
+};
+
+const FRAMEWORK_VERSION = '4.0.0-apex';
+const FRAMEWORK_BUILD = '2026-08-07-apex';
+
+// ============================================================================
+// SECTION 1 — SECURE STORAGE
+// ============================================================================
+
+const Storage = {
+  key(suffix) {
+    try {
+      const host = STATE.primaryHosts[0] || 'unknown';
+      return `kraken_bola_${host.replace(/\./g, '_')}_${suffix}`;
+    } catch { return `kraken_bola_${suffix}`; }
+  },
+
+  get(suffix, fallback = null) {
+    try {
+      const raw = localStorage.getItem(this.key(suffix));
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  },
+
+  set(suffix, data) {
+    try {
+      localStorage.setItem(this.key(suffix), JSON.stringify(data));
+      return true;
+    } catch { return false; }
+  },
+
+  hash(str) {
+    let h = 0;
+    for (let i = 0; i < String(str || '').length; i++) {
+      h = ((h << 5) - h) + String(str)[i].charCodeAt(0);
+      h = h & h;
+    }
+    return 'h' + Math.abs(h).toString(36);
+  },
+
+  secureFinding(f) {
+    return {
+      id: f.id,
+      type: f.type,
+      title: f.title,
+      severity: f.severity,
+      confidence: f.confidence,
+      score: f.score,
+      cvss: f.cvss,
+      description: f.description,
+      recommendation: f.recommendation,
+      evidenceHash: this.hash(JSON.stringify(f.evidence || {})),
+      relatedIdCount: (f.relatedIds || []).length,
+      relatedPathCount: (f.relatedPaths || []).length,
+      tags: f.tags || [],
+      triage: STATE.triage[f.id] || null,
+      ts: Date.now()
+    };
+  },
+
+  loadTriage() {
+    const saved = this.get('triage', {});
+    STATE.triage = saved || {};
+  },
+
+  saveTriage() {
+    this.set('triage', STATE.triage);
+  }
+};
+
+// ============================================================================
+// SECTION 2 — CVSS 3.1
+// ============================================================================
+
+const CVSS31 = {
+  scoreForFinding(finding) {
+    const baseScore = this.baseScore(finding);
+    return {
+      vector: this.vector(finding),
+      baseScore: Math.min(10, Math.max(0, baseScore)),
+      severity: this.cvssToSeverity(baseScore),
+      temporalScore: Math.min(10, baseScore * 0.95)
+    };
+  },
+
+  baseScore(f) {
+    let score = 6.5;
+
+    if (f.severity === 'CRITICAL') score = 9.1;
+    else if (f.severity === 'HIGH') score = 8.6;
+    else if (f.severity === 'MEDIUM') score = 6.5;
+    else if (f.severity === 'LOW') score = 3.7;
+
+    if (f.confidence === 'HIGH') score += 0.4;
+    else if (f.confidence === 'MEDIUM') score += 0.15;
+
+    if (f.type === 'sequential') score += 0.3;
+    if (f.type === 'authless') score += 1.2;
+    if (f.type === 'cross-session') score += 1.5;
+    if (f.type === 'cross-auth') score += 1.2;
+    if (f.type === 'graphql-mutation-bola') score += 0.9;
+    if (f.type === 'cors-bola') score += 1.1;
+    if (f.type === 'path') score += 0.4;
+    if (f.type === 'harvest') score += 0.35;
+    if (f.type === 'mass-id-body') score += 0.4;
+    if (f.type === 'sensitive-param') score += 0.3;
+    if (f.type === 'timestamp-correlation') score -= 0.5;
+
+    if (f.evidence?.hasAuth === false) score += 0.6;
+
+    return Math.min(10, score);
+  },
+
+  vector(f) {
+    const av = 'AV:N';
+    const au = f.evidence?.hasAuth === false ? 'AU:N' : 'AU:L';
+    const c = 'C:H';
+    const highImpact = ['sequential', 'path', 'cross-auth', 'cross-session', 'graphql-mutation-bola', 'authless', 'cors-bola'];
+    const i = highImpact.includes(f.type) ? 'I:H' : 'I:L';
+    const a = (f.type === 'authless' || f.type === 'cors-bola') ? 'A:H' : 'A:L';
+    return `CVSS:3.1/${av}/${au}/${c}/${i}/${a}`;
+  },
+
+  cvssToSeverity(score) {
+    if (score >= 9.0) return 'CRITICAL';
+    if (score >= 7.0) return 'HIGH';
+    if (score >= 4.0) return 'MEDIUM';
+    return 'LOW';
+  }
+};
+
+// ============================================================================
+// SECTION 3 — UTILITIES (hardened)
+// ============================================================================
+
+const Utils = {
+  esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  },
+
+  toast(msg, ms = 2800) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), ms);
+  },
+
+  getMime(entry) { return entry?.response?.content?.mimeType || ''; },
+  getBody(entry) {
+    const c = entry?.response?.content;
+    if (!c || c.text == null) return '';
+    if (c.encoding === 'base64') {
+      try { return atob(c.text); } catch { return '[binary/base64]'; }
+    }
+    return c.text;
+  },
+  getReqBody(entry) { return entry?.request?.postData?.text || ''; },
+  getTiming(entry) { return Math.round(entry?.time || 0); },
+  getSize(entry) { return entry?.response?.content?.size || entry?.response?.bodySize || 0; },
+  getPath(url) { try { return new URL(url).pathname; } catch { return url; } },
+  getHost(url) { try { return new URL(url).hostname; } catch { return ''; } },
+
+  isThirdParty(url) {
+    try {
+      const host = new URL(url).hostname;
+      const re = [
+        /google(?:adservices|tagmanager|analytics|apis|optimize|usercontent|mail|drive|photos|play|youtube)?\.com/i,
+        /doubleclick\.net/i, /googletagmanager\.com/i, /google-analytics\.com/i,
+        /facebook\.(com|net)/i, /fbcdn\.net/i,
+        /cdn\./i, /cloudflare\.com/i, /jsdelivr\.net/i, /unpkg\.com/i,
+        /polyfill\.io/i, /hotjar\.com/i, /intercom\.io/i, /zendesk\.com/i,
+        /stripe\.com/i, /recaptcha\.net/i, /gstatic\.com/i, /googleapis\.com/i,
+        /youtube\.com/i, /vimeo\.com/i, /twimg\.com/i, /twitter\.com/i,
+        /bootstrapcdn\.com/i, /fontawesome\.com/i, /typekit\.net/i,
+        /newrelic\.com/i, /datadoghq\.com/i, /sentry\.io/i, /segment\.com/i,
+        /amplitude\.com/i, /mixpanel\.com/i, /fullstory\.com/i, /heap\.io/i
+      ];
+      return re.some(r => r.test(host));
+    } catch { return true; }
+  },
+
+  hasAuth(entry) {
+    const headers = entry?.request?.headers || [];
+    if (headers.some(h => /authorization|api[-_]?key|x-auth|x-api[-_]?key|bearer|x-access[-_]?token|x-token|token|x-csrf|x-xsrf/i.test(h.name))) return true;
+    const cookies = entry?.request?.cookies || [];
+    if (cookies.some(c => /session|auth|token|jwt|sid|access|refresh|login|sts|identity|etoro/i.test(c.name) && c.value && c.value.length > 8)) return true;
+    const cookieHdr = headers.find(h => /^cookie$/i.test(h.name));
+    if (cookieHdr && /(?:^|;\s*)(session|auth|token|jwt|sid|access|sts|etoro)[=:]/i.test(cookieHdr.value)) return true;
+    return false;
+  },
+
+  getAuthHeader(entry) {
+    const headers = entry?.request?.headers || [];
+    const h = headers.find(x => /authorization|api[-_]?key|x-auth|x-api[-_]?key|bearer|x-access[-_]?token/i.test(x.name));
+    return h ? `${h.name}: ${h.value.slice(0, 48)}${h.value.length > 48 ? '…' : ''}` : null;
+  },
+
+  isApiLike(entry) {
+    const url = entry.request.url;
+    const mime = this.getMime(entry);
+    return /\/api\/|graphql|\.json(\?|$)|\/v[0-9]+\//i.test(url) || mime.includes('json') || mime.includes('xml');
+  },
+
+  isStatic(url) {
+    return /\.(jpg|jpeg|png|gif|svg|ico|webp|woff2?|ttf|eot|css|js|map|mp4|webm)(\?|$)/i.test(url);
+  },
+
+  /** Expanded noise paths — fintech + common telemetry */
+  isNoisePath(path) {
+    if (!path) return true;
+    return /\/(monitoring|abtesting|geolocation|instruments-groups|app-data|impressions|variation|countries|rankings\/?$|polyfill|analytics|telemetry|health|ping|version|metrics|beacon|track|pixel|collect|log|events?|client-log|rum|perf|heartbeat|keepalive|status|ready|alive|feature-flags?|config\/public|static\/|assets\/|cdn\/)/i.test(path);
+  },
+
+  /**
+   * Hardened object-ID detector (v4.0 APEX).
+   * Entropy + length + pattern + noise rejection.
+   */
+  looksLikeObjectId(val) {
+    if (val == null) return false;
+    const s = String(val).trim();
+    if (s.length < 4 || s.length > 64) return false;
+    if (/^(true|false|null|undefined|yes|no|none|undefined)$/i.test(s)) return false;
+    if (/^https?:\/\//i.test(s)) return false;
+    if (/\s/.test(s)) return false;
+
+    const NOISE_WORDS = /^(countries|instruments|monitoring|logindata|documents|accountstatement|variation|overview|components|usersettings|impressions|retention|payments|abtesting|settings|notifications|requirements|compliance|verification|questionnaire|navigate|trade-break|next-step|seychelles-flow|kycx-flow|first-time-deposit|accounts|customers|pinned|feed|userpage|logininfo|statement-summary|closed-positions|from|till|send|private|index|groups|json|v1|v2|v3|v4|v5|api|sapi|public|home|main|default|null|none|true|false)$/i;
+    if (NOISE_WORDS.test(s)) return false;
+
+    if (/^\d{1,2}-\d{1,2}-\d{4}$/.test(s) || /^\d{4}-\d{2}-\d{2}/.test(s)) return false;
+
+    // Strong patterns
+    if (/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s)) return true;
+    if (/^[0-9a-f]{24}$/i.test(s)) return true;
+    if (/^(usr|ord|cus|obj|acc|doc|txn|pay|inv|pos|wal|kyc)_[a-zA-Z0-9]{6,}$/i.test(s)) return true;
+    if (/^[a-f0-9]{16,40}$/i.test(s)) return true;
+
+    // Numeric: ≥5 digits, reject zero-padded short
+    if (/^[0-9]{5,18}$/.test(s)) {
+      if (/^0\d{1,3}$/.test(s)) return false;
+      return true;
+    }
+
+    // Opaque with letters + digits
+    if (/^[A-Za-z0-9_-]{10,48}$/.test(s) && /[0-9]/.test(s) && /[A-Za-z]/.test(s)) {
+      // basic entropy check
+      const unique = new Set(s.toLowerCase()).size;
+      if (unique >= 6) return true;
+    }
+
+    // Username-like with digit (eToro style)
+    if (/^[a-zA-Z][a-zA-Z0-9_.]{4,29}$/.test(s) && /[0-9]/.test(s)) return true;
+
+    return false;
+  },
+
+  looksLikeSequentialCandidate(val) {
+    if (!this.looksLikeObjectId(val)) return false;
+    const s = String(val);
+    if (/^[0-9]{6,18}$/.test(s)) return true;
+    if (/^[0-9]{1,5}$/.test(s)) return false;
+    return false;
+  },
+
+  paramNameScore(name) {
+    if (!name) return 0;
+    const scores = {
+      'id': 10, 'Id': 10, 'ID': 10, 'uuid': 9, 'UUID': 9, 'guid': 9,
+      'user_id': 10, 'userId': 10, 'UserId': 10, 'uid': 8, 'cid': 9, 'CID': 9,
+      'account_id': 10, 'accountId': 10, 'order_id': 10, 'orderId': 10,
+      'customer_id': 10, 'customerId': 10, 'org_id': 9, 'orgId': 9,
+      'team_id': 8, 'teamId': 8, 'project_id': 8, 'projectId': 8,
+      'file_id': 8, 'fileId': 8, 'document_id': 8, 'documentId': 8,
+      'username': 8, 'userName': 8, 'login': 6, 'positionId': 9, 'portfolioId': 9,
+      'walletId': 9, 'tradeId': 9, 'orderId': 10
+    };
+    if (scores[name]) return scores[name];
+    const lower = name.toLowerCase();
+    if (lower === 'id' || lower.endsWith('_id') || lower.endsWith('id')) return 8;
+    if (lower.includes('uuid') || lower.includes('guid')) return 9;
+    if (lower.includes('user') || lower.includes('account') || lower.includes('order') || lower.includes('cid') || lower.includes('wallet') || lower.includes('position') || lower.includes('portfolio')) return 7;
+    if (lower.includes('ref') || lower.includes('key')) return 4;
+    return 1;
+  },
+
+  isHighValuePath(path) {
+    return /\/(users?|accounts?|cid|customer|order|document|kyc|statement|verification|wallet|payment|portfolio|position|trade|subscription|orders?|trades?|wallets?|positions?|portfolios?|documents?|statements?|kyc|profile|settings\/user|private)/i.test(path || '');
+  },
+
+  short(s, n = 70) {
+    s = String(s || '');
+    return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  },
+
+  statusClass(code) {
+    if (code >= 500) return '5xx';
+    if (code >= 400) return '4xx';
+    if (code >= 300) return '3xx';
+    return '2xx';
+  }
+};
+
+// ============================================================================
+// SECTION 4 — HAR NORMALIZER & ID EXTRACTOR
+// ============================================================================
+
+const HarNormalizer = {
+  normalize(rawHar) {
+    const log = rawHar.log || rawHar;
+    const entries = (log.entries || []).slice();
+    entries.sort((a, b) => new Date(a.startedDateTime) - new Date(b.startedDateTime));
+
+    const hostCount = {};
+    entries.forEach(e => {
+      const host = Utils.getHost(e.request.url);
+      if (!host || Utils.isThirdParty(e.request.url)) return;
+      hostCount[host] = (hostCount[host] || 0) + 1;
+    });
+
+    const primaryHosts = Object.entries(hostCount)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([h]) => h);
+
+    STATE.primaryHosts = primaryHosts;
+
+    const normalized = [];
+    entries.forEach((e, idx) => {
+      const url = e.request.url;
+      if (Utils.isThirdParty(url) && primaryHosts.length > 0) return;
+      if (Utils.isStatic(url)) return;
+
+      const host = Utils.getHost(url);
+      const isPrimary = primaryHosts.some(h => host === h || host.endsWith('.' + h));
+      if (primaryHosts.length && !isPrimary) return;
+
+      normalized.push({
+        idx,
+        original: e,
+        method: (e.request.method || 'GET').toUpperCase(),
+        url,
+        path: Utils.getPath(url),
+        host,
+        status: e.response?.status || 0,
+        mime: Utils.getMime(e),
+        size: Utils.getSize(e),
+        time: Utils.getTiming(e),
+        hasAuth: Utils.hasAuth(e),
+        authHeader: Utils.getAuthHeader(e),
+        isApi: Utils.isApiLike(e),
+        reqBody: Utils.getReqBody(e),
+        resBody: Utils.getBody(e),
+        started: e.startedDateTime,
+        sessionLabel: (typeof HarNormalizer._currentSessionLabel !== 'undefined' ? HarNormalizer._currentSessionLabel : 'S1')
+      });
+    });
+
+    return normalized;
+  }
+};
+
+const IdExtractor = {
+  extract(normalizedEntries) {
+    const registry = new Map();
+
+    normalizedEntries.forEach((rec, nIdx) => {
+      const e = rec.original;
+      const ctxBase = {
+        nIdx,
+        method: rec.method,
+        path: rec.path,
+        url: rec.url,
+        status: rec.status,
+        hasAuth: rec.hasAuth,
+        isApi: rec.isApi,
+        sessionLabel: rec.sessionLabel
+      };
+
+      // Path segments
+      const segments = rec.path.split('/').filter(Boolean);
+      segments.forEach((seg, segIdx) => {
+        if (Utils.looksLikeObjectId(seg)) {
+          this._add(registry, seg, {
+            ...ctxBase,
+            source: 'path',
+            paramName: `path[${segIdx}]`,
+            pathScore: 9
+          });
+        }
+      });
+
+      // Query params
+      try {
+        const u = new URL(rec.url);
+        u.searchParams.forEach((val, key) => {
+          if (Utils.looksLikeObjectId(val)) {
+            this._add(registry, val, {
+              ...ctxBase,
+              source: 'query',
+              paramName: key,
+              pathScore: Utils.paramNameScore(key)
+            });
+          }
+        });
+      } catch (_) {}
+
+      // Request body (limit size)
+      if (rec.reqBody && rec.reqBody.length < 400000) {
+        this._walkJson(rec.reqBody, (key, val) => {
+          if (Utils.looksLikeObjectId(val)) {
+            this._add(registry, String(val), {
+              ...ctxBase,
+              source: 'body',
+              paramName: key,
+              pathScore: Utils.paramNameScore(key)
+            });
+          }
+        }, 0);
+      }
+
+      // Response body (aggressive limit)
+      if (rec.resBody && rec.resBody.length > 10 && rec.resBody.length < 250000) {
+        this._walkJson(rec.resBody, (key, val) => {
+          if (Utils.looksLikeObjectId(val)) {
+            this._add(registry, String(val), {
+              ...ctxBase,
+              source: 'response',
+              paramName: key,
+              pathScore: Utils.paramNameScore(key)
+            });
+          }
+        }, 0);
+      }
+
+      // Headers
+      (e.request.headers || []).forEach(h => {
+        if (/id|uuid|guid|key|token|ref/i.test(h.name) && Utils.looksLikeObjectId(h.value)) {
+          this._add(registry, h.value, {
+            ...ctxBase,
+            source: 'header',
+            paramName: h.name,
+            pathScore: 5
+          });
+        }
+      });
+
+      // Cookies
+      (e.request.cookies || []).forEach(c => {
+        if (Utils.looksLikeObjectId(c.value) && c.value.length < 50) {
+          this._add(registry, c.value, {
+            ...ctxBase,
+            source: 'cookie',
+            paramName: c.name,
+            pathScore: 4
+          });
+        }
+      });
+    });
+
+    return registry;
+  },
+
+  _add(registry, rawValue, sighting) {
+    const value = String(rawValue).trim();
+    if (!value || value.length < 3) return;
+
+    if (!registry.has(value)) {
+      registry.set(value, {
+        value,
+        type: this._classifyType(value),
+        sightings: [],
+        sources: new Set(),
+        methods: new Set(),
+        paths: new Set(),
+        paramNames: new Set(),
+        hasAuthSightings: 0,
+        noAuthSightings: 0,
+        responseSightings: 0,
+        maxPathScore: 0,
+        firstSeen: sighting.nIdx,
+        lastSeen: sighting.nIdx,
+        sessions: new Set()
+      });
+    }
+
+    const rec = registry.get(value);
+    rec.sightings.push(sighting);
+    rec.sources.add(sighting.source);
+    rec.methods.add(sighting.method);
+    rec.paths.add(sighting.path);
+    if (sighting.paramName) rec.paramNames.add(sighting.paramName);
+    if (sighting.hasAuth) rec.hasAuthSightings++;
+    else rec.noAuthSightings++;
+    if (sighting.source === 'response') rec.responseSightings++;
+    rec.maxPathScore = Math.max(rec.maxPathScore, sighting.pathScore || 0);
+    rec.lastSeen = sighting.nIdx;
+    if (sighting.sessionLabel) rec.sessions.add(sighting.sessionLabel);
+  },
+
+  _classifyType(value) {
+    if (/^[0-9]{5,18}$/.test(value) && !/^0\d{1,3}$/.test(value)) return 'numeric';
+    if (/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value)) return 'uuid';
+    if (/^[0-9a-f]{24}$/i.test(value)) return 'objectid';
+    if (/^[a-f0-9]{16,40}$/i.test(value)) return 'hex';
+    if (/^(usr_|ord_|cus_|obj_|acc_|txn_|pos_|wal_)/i.test(value)) return 'prefixed';
+    return 'opaque';
+  },
+
+  _walkJson(text, cb, depth = 0) {
+    if (depth > 8) return; // recursion limit
+    let obj;
+    try { obj = JSON.parse(text); } catch { return; }
+    const walk = (node, prefix, d) => {
+      if (d > 8) return;
+      if (node === null || node === undefined) return;
+      if (typeof node !== 'object') {
+        if (prefix) cb(prefix, node);
+        return;
+      }
+      if (Array.isArray(node)) {
+        // only walk first 40 items of large arrays
+        const limit = Math.min(node.length, 40);
+        for (let i = 0; i < limit; i++) walk(node[i], `${prefix}[${i}]`, d + 1);
+        return;
+      }
+      Object.keys(node).forEach(k => {
+        const path = prefix ? `${prefix}.${k}` : k;
+        walk(node[k], path, d + 1);
+      });
+    };
+    walk(obj, '', depth);
+  }
+};
+
+const EndpointMapper = {
+  build(normalizedEntries, idRegistry) {
+    const map = new Map();
+
+    normalizedEntries.forEach(rec => {
+      const path = rec.path;
+      if (!map.has(path)) {
+        map.set(path, {
+          path,
+          methods: new Set(),
+          statuses: new Set(),
+          count: 0,
+          hasAuth: false,
+          noAuth: false,
+          objectIds: new Set(),
+          paramNames: new Set(),
+          maxSize: 0,
+          maxTime: 0,
+          isApi: rec.isApi,
+          samples: [],
+          sessions: new Set()
+        });
+      }
+      const ep = map.get(path);
+      ep.methods.add(rec.method);
+      ep.statuses.add(rec.status);
+      ep.count++;
+      if (rec.hasAuth) ep.hasAuth = true;
+      else ep.noAuth = true;
+      ep.maxSize = Math.max(ep.maxSize, rec.size);
+      ep.maxTime = Math.max(ep.maxTime, rec.time);
+      if (ep.samples.length < 3) ep.samples.push(rec.nIdx);
+      if (rec.sessionLabel) ep.sessions.add(rec.sessionLabel);
+
+      try {
+        const u = new URL(rec.url);
+        u.searchParams.forEach((val, key) => {
+          ep.paramNames.add(key);
+          if (idRegistry.has(val)) ep.objectIds.add(val);
+        });
+        rec.path.split('/').filter(Boolean).forEach(seg => {
+          if (idRegistry.has(seg)) ep.objectIds.add(seg);
+        });
+      } catch (_) {}
+    });
+
+    return map;
+  }
+};
+
+// ============================================================================
+// SECTION 5 — BOLA DETECTORS (hardened)
+// ============================================================================
+
+const BolaAnalyzers = {
+  sequential(idRegistry) {
+    const findings = [];
+    const numeric = [];
+
+    idRegistry.forEach((rec, value) => {
+      if (rec.type !== 'numeric') return;
+      if (!Utils.looksLikeSequentialCandidate(value)) return;
+      const realPaths = [...rec.paths].filter(p => !Utils.isNoisePath(p));
+      if (realPaths.length === 0 && rec.paths.size > 0) return;
+      numeric.push({ value, num: parseInt(value, 10), rec });
+    });
+
+    if (numeric.length < 4) return findings;
+    numeric.sort((a, b) => a.num - b.num);
+
+    let clusterStart = 0;
+    for (let i = 1; i <= numeric.length; i++) {
+      const isBreak = i === numeric.length || (numeric[i].num - numeric[i - 1].num > 6);
+
+      if (isBreak) {
+        const cluster = numeric.slice(clusterStart, i);
+        if (cluster.length >= 5) {
+          const values = cluster.map(c => c.value);
+          const paths = new Set();
+          const methods = new Set();
+          let noAuth = 0;
+          let highValueHits = 0;
+          cluster.forEach(c => {
+            c.rec.paths.forEach(p => { if (!Utils.isNoisePath(p)) paths.add(p); });
+            c.rec.methods.forEach(m => methods.add(m));
+            noAuth += c.rec.noAuthSightings;
+            if ([...c.rec.paths].some(p => Utils.isHighValuePath(p))) highValueHits++;
+          });
+
+          if (paths.size === 0) { clusterStart = i; continue; }
+
+          let severity = 'HIGH';
+          if (noAuth > 0 && highValueHits > 0) severity = 'CRITICAL';
+          else if (highValueHits === 0 && noAuth === 0) severity = 'MEDIUM';
+          const confidence = (cluster.length >= 7 && highValueHits > 0) ? 'HIGH' : 'MEDIUM';
+
+          const base = severity === 'CRITICAL' ? 92 : severity === 'HIGH' ? 58 : 28;
+          const confM = confidence === 'HIGH' ? 1.0 : 0.65;
+          findings.push({
+            id: `seq-${cluster[0].value}-${cluster[cluster.length-1].value}`,
+            type: 'sequential',
+            title: `IDs numéricos secuenciales / predecibles (${cluster.length} IDs)`,
+            severity,
+            confidence,
+            score: Math.round(base * confM + Math.min(cluster.length, 35) + (highValueHits > 0 ? 18 : 0)),
+            description: `Se observaron ${cluster.length} identificadores numéricos largos en rango (${values[0]} … ${values[values.length-1]}). ` +
+              (highValueHits > 0 ? `Aparecen en paths de alto valor (users/accounts/kyc/portfolio...). ` : `Mayormente en contextos de bajo valor. `) +
+              (noAuth > 0 ? `${noAuth} accesos sin auth visible.` : ''),
+            recommendation: 'Validar ownership en endpoints que aceptan estos IDs. Preferir UUIDv4. Probar ID+1 / ID-1.',
+            evidence: {
+              ids: values.slice(0, 25),
+              paths: [...paths].slice(0, 12),
+              methods: [...methods],
+              clusterSize: cluster.length,
+              highValueHits,
+              range: `${values[0]} → ${values[values.length-1]}`
+            },
+            relatedIds: values,
+            relatedPaths: [...paths],
+            tags: ['sequential', 'predictable', 'bola-classic']
+          });
+        }
+        clusterStart = i;
+      }
+    }
+    return findings;
+  },
+
+  pathIds(idRegistry, endpointMap) {
+    const findings = [];
+    const pathIdMap = new Map();
+
+    idRegistry.forEach((rec, value) => {
+      if (!rec.sources.has('path')) return;
+      rec.paths.forEach(p => {
+        if (Utils.isNoisePath(p)) return;
+        if (!pathIdMap.has(p)) pathIdMap.set(p, new Set());
+        pathIdMap.get(p).add(value);
+      });
+    });
+
+    pathIdMap.forEach((ids, path) => {
+      const idList = [...ids].filter(id => Utils.looksLikeObjectId(id));
+      if (idList.length < 1) return;
+
+      let noAuthCount = 0;
+      let totalSightings = 0;
+      idList.forEach(id => {
+        const rec = idRegistry.get(id);
+        if (!rec) return;
+        noAuthCount += rec.noAuthSightings;
+        totalSightings += rec.sightings.length;
+      });
+
+      const ep = endpointMap.get(path);
+      const methods = ep ? [...ep.methods] : [];
+      const highValue = Utils.isHighValuePath(path);
+
+      let severity = 'MEDIUM';
+      if (highValue && noAuthCount > 0) severity = 'CRITICAL';
+      else if (highValue || noAuthCount > 0) severity = 'HIGH';
+      else if (idList.length >= 3) severity = 'MEDIUM';
+      else severity = 'LOW';
+
+      const confidence = (highValue && idList.length >= 1) || noAuthCount > 0 ? 'HIGH' : 'MEDIUM';
+
+      const base = severity === 'CRITICAL' ? 95 : severity === 'HIGH' ? 62 : severity === 'MEDIUM' ? 30 : 12;
+      const confM = confidence === 'HIGH' ? 1.0 : 0.65;
+
+      findings.push({
+        id: `path-${path}`,
+        type: 'path',
+        title: `Identificadores de objeto en path: ${Utils.short(path, 55)}`,
+        severity,
+        confidence,
+        score: Math.round(base * confM + idList.length * 2 + (highValue ? 22 : 0) + (noAuthCount > 0 ? 14 : 0)),
+        description: `${idList.length} ID(s) de objeto en path. Métodos: ${methods.join(', ') || 'n/a'}. ` +
+          (highValue ? 'Path de alto valor (users/accounts/kyc/portfolio...). ' : '') +
+          (noAuthCount > 0 ? `${noAuthCount} accesos sin auth visible.` : ''),
+        recommendation: 'Validar ownership del objeto en este endpoint. Probar swap de ID entre usuarios autenticados.',
+        evidence: {
+          path,
+          ids: idList.slice(0, 20),
+          methods,
+          noAuthSightings: noAuthCount,
+          totalSightings,
+          highValue
+        },
+        relatedIds: idList,
+        relatedPaths: [path],
+        tags: ['path-id', 'bola-surface', highValue ? 'high-value' : 'generic']
+      });
+    });
+
+    return findings;
+  },
+
+  crossMethod(idRegistry) {
+    const findings = [];
+
+    idRegistry.forEach((rec, value) => {
+      const methods = [...rec.methods];
+      const hasRead = methods.includes('GET') || methods.includes('HEAD');
+      const hasWrite = methods.some(m => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(m));
+      if (!hasRead || !hasWrite) return;
+      if (rec.paths.size < 1) return;
+
+      const severity = rec.noAuthSightings > 0 ? 'CRITICAL' : 'HIGH';
+      const confidence = methods.includes('DELETE') || methods.includes('PUT') ? 'HIGH' : 'MEDIUM';
+
+      findings.push({
+        id: `cross-${value}`,
+        type: 'crossmethod',
+        title: `Mismo objeto ID usado en lectura y escritura/eliminación`,
+        severity,
+        confidence,
+        score: (severity === 'CRITICAL' ? 100 : 62) * (confidence === 'HIGH' ? 1.0 : 0.65) + (methods.includes('DELETE') ? 16 : 8),
+        description: `El identificador "${Utils.short(value, 30)}" aparece en métodos de lectura y modificación. ` +
+          `Si la autorización no es idéntica, existe BOLA entre funciones.`,
+        recommendation: 'Aplicar el mismo control de ownership en GET, PUT, PATCH y DELETE.',
+        evidence: {
+          id: value,
+          methods,
+          paths: [...rec.paths].slice(0, 10),
+          sources: [...rec.sources],
+          noAuth: rec.noAuthSightings
+        },
+        relatedIds: [value],
+        relatedPaths: [...rec.paths],
+        tags: ['cross-method', 'privilege-consistency']
+      });
+    });
+
+    return findings;
+  },
+
+  authless(idRegistry, endpointMap) {
+    const findings = [];
+    const seenPaths = new Set();
+
+    idRegistry.forEach((rec, value) => {
+      if (rec.noAuthSightings === 0) return;
+      rec.paths.forEach(path => {
+        if (seenPaths.has(path)) return;
+        if (Utils.isNoisePath(path)) return;
+        const ep = endpointMap.get(path);
+        if (!ep || !ep.noAuth) return;
+        const realIds = [...(ep.objectIds || [])].filter(id => Utils.looksLikeObjectId(id));
+        if (realIds.length === 0 && !rec.sources.has('path') && !rec.sources.has('query')) return;
+        if (realIds.length === 0 && !Utils.looksLikeObjectId(value)) return;
+
+        seenPaths.add(path);
+        const highValue = Utils.isHighValuePath(path);
+        const severity = highValue ? 'CRITICAL' : 'HIGH';
+        const confidence = (highValue && realIds.length >= 1) || realIds.length >= 2 ? 'HIGH' : 'MEDIUM';
+        const base = severity === 'CRITICAL' ? 95 : 56;
+
+        findings.push({
+          id: `authless-${path}`,
+          type: 'authless',
+          title: `Endpoint con object IDs sin autenticación visible`,
+          severity,
+          confidence,
+          score: Math.round(base * (confidence === 'HIGH' ? 1 : 0.65) + (highValue ? 22 : 6)),
+          description: `Path "${Utils.short(path, 60)}" recibe object IDs sin auth headers/cookies visibles. ` +
+            (highValue ? 'Path de alto valor.' : ''),
+          recommendation: 'Confirmar si realmente carece de auth. Si sí y acepta IDs de otros usuarios → BOLA crítico.',
+          evidence: {
+            path,
+            methods: ep ? [...ep.methods] : [],
+            objectIds: realIds.slice(0, 15),
+            sampleId: value,
+            highValue
+          },
+          relatedIds: realIds.length ? realIds : [value],
+          relatedPaths: [path],
+          tags: ['no-auth', highValue ? 'critical-surface' : 'review']
+        });
+      });
+    });
+
+    return findings;
+  },
+
+  multiSource(idRegistry) {
+    const findings = [];
+
+    idRegistry.forEach((rec, value) => {
+      if (rec.sources.size < 2) return;
+      if (rec.sightings.length < 2) return;
+
+      const severity = rec.sources.has('path') && rec.sources.has('response') ? 'HIGH' : 'MEDIUM';
+      const confidence = rec.sources.size >= 3 ? 'HIGH' : 'MEDIUM';
+
+      findings.push({
+        id: `multi-${value}`,
+        type: 'multisource',
+        title: `ID expuesto en múltiples fuentes (${[...rec.sources].join(' + ')})`,
+        severity,
+        confidence,
+        score: (severity === 'HIGH' ? 60 : 26) * (confidence === 'HIGH' ? 1.0 : 0.65) + rec.sources.size * 4,
+        description: `El identificador aparece en: ${[...rec.sources].join(', ')}. Facilita BOLA.`,
+        recommendation: 'Minimizar exposición de IDs internos. Usar referencias opacas de corta duración.',
+        evidence: {
+          id: value,
+          sources: [...rec.sources],
+          paramNames: [...rec.paramNames].slice(0, 8),
+          paths: [...rec.paths].slice(0, 8),
+          methods: [...rec.methods]
+        },
+        relatedIds: [value],
+        relatedPaths: [...rec.paths],
+        tags: ['leakage', 'multi-source']
+      });
+    });
+
+    return findings;
+  },
+
+  sensitiveParams(idRegistry, normalizedEntries) {
+    const findings = [];
+    const seen = new Set();
+    normalizedEntries.forEach(rec => {
+      if (!['PUT', 'PATCH', 'DELETE', 'POST'].includes(rec.method)) return;
+      try {
+        const u = new URL(rec.url);
+        u.searchParams.forEach((val, key) => {
+          if (!Utils.looksLikeObjectId(val)) return;
+          if (Utils.paramNameScore(key) < 6) return;
+          const sig = `${rec.method}:${rec.path}:${key}`;
+          if (seen.has(sig)) return;
+          seen.add(sig);
+          const severity = rec.method === 'DELETE' ? 'HIGH' : 'MEDIUM';
+          const confidence = Utils.paramNameScore(key) >= 8 ? 'HIGH' : 'MEDIUM';
+          findings.push({
+            id: `param-${sig}`,
+            type: 'sensitive-param',
+            title: `Parámetro de objeto de alto valor en ${rec.method}: ${key}`,
+            severity, confidence,
+            score: (severity === 'HIGH' ? 60 : 26) * (confidence === 'HIGH' ? 1 : 0.65) + Utils.paramNameScore(key),
+            description: `El parámetro "${key}" transporta un posible object ID en una operación de modificación. Punto clásico de prueba BOLA.`,
+            recommendation: `Probar cambiando el valor de "${key}" por un ID de otra cuenta.`,
+            evidence: { method: rec.method, path: rec.path, param: key, sampleValue: val, hasAuth: rec.hasAuth },
+            relatedIds: [val], relatedPaths: [rec.path],
+            tags: ['sensitive-param', 'write-operation']
+          });
+        });
+      } catch (_) {}
+    });
+    return findings;
+  },
+
+  arithmeticSequences(idRegistry) {
+    const findings = [];
+    const numeric = [];
+    idRegistry.forEach((rec, value) => {
+      if (rec.type !== 'numeric') return;
+      if (!Utils.looksLikeSequentialCandidate(value)) return;
+      const realPaths = [...rec.paths].filter(p => !Utils.isNoisePath(p));
+      if (realPaths.length === 0 && rec.paths.size > 0) return;
+      numeric.push({ value, num: parseInt(value, 10), rec });
+    });
+    if (numeric.length < 5) return findings;
+    numeric.sort((a, b) => a.num - b.num);
+    for (let step = 2; step <= 15; step++) {
+      let run = [numeric[0]];
+      for (let i = 1; i < numeric.length; i++) {
+        if (numeric[i].num - run[run.length - 1].num === step) {
+          run.push(numeric[i]);
+        } else {
+          if (run.length >= 5) findings.push(BolaAnalyzers._makeArithmeticFinding(run, step));
+          run = [numeric[i]];
+        }
+      }
+      if (run.length >= 5) findings.push(BolaAnalyzers._makeArithmeticFinding(run, step));
+    }
+    return findings;
+  },
+
+  _makeArithmeticFinding(run, step) {
+    const values = run.map(r => r.value);
+    const paths = new Set();
+    let noAuth = 0;
+    let highValueHits = 0;
+    run.forEach(r => {
+      r.rec.paths.forEach(p => { if (!Utils.isNoisePath(p)) paths.add(p); });
+      noAuth += r.rec.noAuthSightings;
+      if ([...r.rec.paths].some(p => Utils.isHighValuePath(p))) highValueHits++;
+    });
+    if (paths.size === 0) return null;
+    const severity = (noAuth > 0 && highValueHits > 0) ? 'CRITICAL' : 'HIGH';
+    const confidence = run.length >= 7 ? 'HIGH' : 'MEDIUM';
+    return {
+      id: `arith-${step}-${values[0]}-${values[values.length-1]}`,
+      type: 'sequential',
+      title: `Secuencia aritmética de IDs (step=${step}, ${run.length} valores)`,
+      severity, confidence,
+      score: (severity === 'CRITICAL' ? 95 : 60) * (confidence === 'HIGH' ? 1 : 0.65) + run.length * 2,
+      description: `Progresión aritmética con diferencia común ${step}. Rango: ${values[0]} … ${values[values.length-1]}. IDs predecibles.`,
+      recommendation: 'Usar identificadores no predecibles (UUIDv4). Ownership checks estrictos.',
+      evidence: { ids: values.slice(0, 20), step, paths: [...paths].slice(0, 8), clusterSize: run.length },
+      relatedIds: values, relatedPaths: [...paths],
+      tags: ['arithmetic', 'predictable', 'sequential']
+    };
+  },
+
+  uuidAnalysis(idRegistry) {
+    const findings = [];
+    const v1 = [];
+    idRegistry.forEach((rec, value) => {
+      if (rec.type !== 'uuid') return;
+      const parts = value.split('-');
+      if (parts.length === 5 && parts[2][0] === '1') v1.push({ value, rec });
+    });
+    if (v1.length >= 2) {
+      findings.push({
+        id: 'uuid-v1-cluster',
+        type: 'uuid-v1',
+        title: `UUIDs versión 1 detectados (${v1.length}) — posible predictibilidad / leakage`,
+        severity: 'MEDIUM', confidence: 'MEDIUM',
+        score: 26 * 0.65 + v1.length,
+        description: `Se observaron ${v1.length} UUIDs v1. Incorporan timestamp + MAC. Pueden ser predecibles o filtrar info de infraestructura.`,
+        recommendation: 'Preferir UUID v4. Validar ownership siempre.',
+        evidence: { sample: v1.slice(0, 10).map(x => x.value), count: v1.length },
+        relatedIds: v1.map(x => x.value),
+        relatedPaths: [...new Set(v1.flatMap(x => [...x.rec.paths]))].slice(0, 10),
+        tags: ['uuid-v1', 'information-leak']
+      });
+    }
+    return findings;
+  },
+
+  idHarvestPoints(idRegistry, endpointMap) {
+    const findings = [];
+    endpointMap.forEach((ep, path) => {
+      if (ep.objectIds.size < 6) return;
+      if (!/list|search|query|feed|index|all|find|filter|browse|positions|orders|trades|portfolio/i.test(path) && ep.objectIds.size < 14) return;
+      findings.push({
+        id: `harvest-${path}`,
+        type: 'harvest',
+        title: `Punto de cosecha de IDs: ${Utils.short(path, 50)} (${ep.objectIds.size} IDs)`,
+        severity: 'MEDIUM',
+        confidence: ep.objectIds.size >= 18 ? 'HIGH' : 'MEDIUM',
+        score: 26 * 0.65 + Math.min(ep.objectIds.size, 28),
+        description: `Endpoint expone ${ep.objectIds.size} object IDs. Fuente natural para harvest + BOLA posterior.`,
+        recommendation: 'Listados solo deben devolver objetos del usuario. Paginación + filtro de ownership.',
+        evidence: { path, idCount: ep.objectIds.size, sampleIds: [...ep.objectIds].slice(0, 15), methods: [...ep.methods] },
+        relatedIds: [...ep.objectIds], relatedPaths: [path],
+        tags: ['harvest', 'list-endpoint', 'id-source']
+      });
+    });
+    return findings;
+  },
+
+  requestResponseIdEcho(normalizedEntries, idRegistry) {
+    const findings = [];
+    const seen = new Set();
+    normalizedEntries.forEach(rec => {
+      if (!rec.reqBody && !rec.url.includes('=')) return;
+      const reqIds = new Set();
+      try {
+        const u = new URL(rec.url);
+        u.searchParams.forEach(val => { if (idRegistry.has(val)) reqIds.add(val); });
+      } catch (_) {}
+      if (rec.reqBody && rec.reqBody.length < 200000) {
+        try {
+          const obj = JSON.parse(rec.reqBody);
+          const walk = (o) => {
+            if (!o || typeof o !== 'object') return;
+            Object.entries(o).forEach(([k, v]) => {
+              if (Utils.paramNameScore(k) >= 6 && idRegistry.has(String(v))) reqIds.add(String(v));
+              if (typeof v === 'object') walk(v);
+            });
+          };
+          walk(obj);
+        } catch (_) {}
+      }
+      if (reqIds.size === 0) return;
+      const echoed = [...reqIds].filter(id => rec.resBody && rec.resBody.includes(id));
+      if (echoed.length === 0) return;
+      const key = rec.path + '|' + echoed.slice(0, 2).join(',');
+      if (seen.has(key)) return;
+      seen.add(key);
+      findings.push({
+        id: `echo-${rec.path}-${echoed[0]}`,
+        type: 'echo',
+        title: `Object ID eco request → response en ${Utils.short(rec.path, 45)}`,
+        severity: 'LOW', confidence: 'MEDIUM',
+        score: 10 * 0.65 + 5,
+        description: `Object IDs enviados en request reaparecen en response. Útil para mapear ownership.`,
+        recommendation: 'Identificar campos de ownership (user_id, owner_id) y verificar que no se manipulen.',
+        evidence: { path: rec.path, method: rec.method, echoedIds: echoed.slice(0, 8) },
+        relatedIds: echoed, relatedPaths: [rec.path],
+        tags: ['echo', 'mapping-aid']
+      });
+    });
+    return findings;
+  },
+
+  massIdInBody(normalizedEntries, idRegistry) {
+    const findings = [];
+    const seen = new Set();
+    normalizedEntries.forEach(rec => {
+      if (!['POST', 'PUT', 'PATCH'].includes(rec.method)) return;
+      if (!rec.reqBody || rec.reqBody.length < 20 || rec.reqBody.length > 300000) return;
+      let count = 0;
+      const foundIds = [];
+      try {
+        const obj = JSON.parse(rec.reqBody);
+        const walk = (o, prefix) => {
+          if (!o || typeof o !== 'object') return;
+          Object.entries(o).forEach(([k, v]) => {
+            if (Utils.looksLikeObjectId(v) && Utils.paramNameScore(k) >= 4) {
+              count++;
+              foundIds.push({ key: prefix ? prefix + '.' + k : k, value: String(v) });
+            }
+            if (typeof v === 'object') walk(v, prefix ? prefix + '.' + k : k);
+          });
+        };
+        walk(obj, '');
+      } catch (_) { return; }
+      if (count < 3) return;
+      const sig = rec.method + rec.path;
+      if (seen.has(sig)) return;
+      seen.add(sig);
+      findings.push({
+        id: `massbody-${sig}`,
+        type: 'mass-id-body',
+        title: `Múltiples object IDs en body de ${rec.method} (${count} campos)`,
+        severity: 'MEDIUM', confidence: 'MEDIUM',
+        score: 26 * 0.65 + count * 2,
+        description: `Body contiene ${count} campos que parecen object IDs. Superficie para mass-assignment style BOLA.`,
+        recommendation: 'Sustituir sistemáticamente cada ID del body por valores de otra cuenta.',
+        evidence: { path: rec.path, method: rec.method, fields: foundIds.slice(0, 12) },
+        relatedIds: foundIds.map(f => f.value), relatedPaths: [rec.path],
+        tags: ['mass-assignment-style', 'write-body']
+      });
+    });
+    return findings;
+  },
+
+  ownershipHints(normalizedEntries, idRegistry) {
+    const findings = [];
+    const seen = new Set();
+    const OWNERSHIP = new Set(['user_id','userId','owner_id','ownerId','account_id','accountId','created_by','createdBy','member_id','memberId','org_id','orgId','tenant_id','tenantId','cid','CID']);
+    normalizedEntries.forEach(rec => {
+      if (!rec.resBody || rec.resBody.length < 30 || rec.resBody.length > 200000) return;
+      let obj;
+      try { obj = JSON.parse(rec.resBody); } catch { return; }
+      const ownershipHits = [];
+      const walk = (node, prefix) => {
+        if (!node || typeof node !== 'object') return;
+        Object.entries(node).forEach(([k, v]) => {
+          const path = prefix ? prefix + '.' + k : k;
+          if (OWNERSHIP.has(k) && Utils.looksLikeObjectId(v)) ownershipHits.push({ field: path, value: String(v) });
+          if (typeof v === 'object') walk(v, path);
+        });
+      };
+      walk(obj, '');
+      if (ownershipHits.length === 0) return;
+      if (seen.has(rec.path)) return;
+      seen.add(rec.path);
+      findings.push({
+        id: `ownerhint-${rec.path}`,
+        type: 'ownership-hint',
+        title: `Campos de ownership detectados en ${Utils.short(rec.path, 45)}`,
+        severity: 'LOW', confidence: 'MEDIUM',
+        score: 10 * 0.65 + ownershipHits.length * 2,
+        description: `Respuesta contiene campos de ownership (${ownershipHits.map(h => h.field).slice(0, 5).join(', ')}). Úsalos en validación manual.`,
+        recommendation: 'En el PoC muestra side-by-side el ownership field antes/después de sustituir el object ID.',
+        evidence: { path: rec.path, fields: ownershipHits.slice(0, 15) },
+        relatedIds: ownershipHits.map(h => h.value), relatedPaths: [rec.path],
+        tags: ['ownership', 'hint', 'manual-aid']
+      });
+    });
+    return findings;
+  }
+};
+
+// ============================================================================
+// SECTION 6 — GRAPHQL (improved)
+// ============================================================================
+
+const GraphQLExtractor = {
+  isGraphQL(rec) {
+    const url = (rec.url || '').toLowerCase();
+    const mime = (rec.mime || '').toLowerCase();
+    const body = rec.reqBody || '';
+    if (url.includes('graphql') || url.includes('/gql')) return true;
+    if (mime.includes('graphql')) return true;
+    if (/^\s*{\s*"query"\s*:/.test(body) || /^\s*{\s*"operationName"\s*:/.test(body)) return true;
+    if (body.includes('"query"') && (body.includes('mutation') || body.includes('query ') || body.includes('fragment'))) return true;
+    return false;
+  },
+
+  detectMutationBola(normalizedEntries, idRegistry) {
+    const findings = [];
+    const seenMutations = new Set();
+
+    normalizedEntries.forEach(rec => {
+      if (!this.isGraphQL(rec)) return;
+      const body = rec.reqBody || '';
+      if (!body || body.length > 500000) return;
+
+      let parsed;
+      try { parsed = JSON.parse(body); } catch { return; }
+
+      const query = parsed.query || '';
+      const variables = parsed.variables || {};
+      const opName = parsed.operationName || '';
+
+      // Detect mutation
+      const isMutation = /mutation\s+/i.test(query) || /mutation\s*\{/i.test(query);
+      if (!isMutation) return;
+
+      // Extract mutation name
+      let mutName = opName;
+      if (!mutName) {
+        const m = query.match(/mutation\s+(\w+)/i);
+        mutName = m ? m[1] : 'anonymous';
+      }
+
+      const sig = rec.path + ':' + mutName;
+      if (seenMutations.has(sig)) return;
+      seenMutations.add(sig);
+
+      const idFields = Object.entries(variables)
+        .filter(([k, v]) => Utils.looksLikeObjectId(v) && Utils.paramNameScore(k) >= 5)
+        .map(([k, v]) => ({ key: k, value: String(v) }));
+
+      if (idFields.length === 0) return;
+
+      findings.push({
+        id: `gql-mutation-${sig}`,
+        type: 'graphql-mutation-bola',
+        title: `GraphQL mutation "${mutName}" accepts object ID (${idFields.length} fields)`,
+        severity: 'HIGH',
+        confidence: 'HIGH',
+        score: 85,
+        description: `GraphQL mutation ${mutName} on ${rec.path} accepts object ID fields: ${idFields.map(f => f.key).join(', ')}. ` +
+          `Testeable: enviar mutation como User A con User B's object ID.`,
+        recommendation: 'Build mutation request with User B\'s ID value. Send as User A. Monitor response for data or success.',
+        evidence: {
+          path: rec.path,
+          mutation: mutName,
+          idFields: idFields.slice(0, 8),
+          hasAuth: rec.hasAuth,
+          operationName: opName
+        },
+        relatedIds: idFields.map(f => f.value),
+        relatedPaths: [rec.path],
+        tags: ['graphql', 'mutation', 'bola-direct']
+      });
+    });
+
+    return findings;
+  }
+};
+
+// ============================================================================
+// SECTION 7 — CROSS-SESSION
+// ============================================================================
+
+const CrossSessionDetector = {
+  detect(idRegistry) {
+    const findings = [];
+    if (!idRegistry || !STATE.sessions || STATE.sessions.length < 2) return findings;
+
+    idRegistry.forEach((rec, value) => {
+      let sessions = rec.sessions ? [...rec.sessions] : [];
+      if (sessions.length < 2) {
+        const derived = new Set();
+        (rec.sightings || []).forEach(s => {
+          if (s.sessionLabel) derived.add(s.sessionLabel);
+          else if (STATE.normalized[s.nIdx]?.sessionLabel) derived.add(STATE.normalized[s.nIdx].sessionLabel);
+        });
+        sessions = [...derived];
+      }
+      if (sessions.length < 2) return;
+
+      // Prefer path or high-value context
+      const hasPath = rec.sources && rec.sources.has('path');
+      const highValue = [...(rec.paths || [])].some(p => Utils.isHighValuePath(p));
+
+      const severity = 'CRITICAL';
+      const confidence = (hasPath || highValue) ? 'HIGH' : 'HIGH';
+
+      findings.push({
+        id: `cross-session-${value}`,
+        type: 'cross-session',
+        title: `Object ID compartido entre sesiones ${sessions.join(' + ')}`,
+        severity,
+        confidence,
+        score: 110 + sessions.length * 6 + (highValue ? 15 : 0),
+        description: `El identificador "${String(value).slice(0, 40)}" aparece en sesiones ${sessions.join(', ')}. ` +
+          `Hallazgo estático más fuerte de BOLA: el mismo objeto es referenciado por tráfico de usuarios distintos.`,
+        recommendation: 'Reproducir con tokens reales de cada sesión. Si se autoriza → BOLA confirmado.',
+        evidence: {
+          id: value,
+          sessions,
+          paths: [...(rec.paths || [])].slice(0, 10),
+          methods: [...(rec.methods || [])],
+          sources: [...(rec.sources || [])],
+          sightings: (rec.sightings || []).length,
+          highValue
+        },
+        relatedIds: [value],
+        relatedPaths: [...(rec.paths || [])],
+        tags: ['bola', 'cross-session', 'multi-har', 'critical-signal']
+      });
+    });
+
+    return findings;
+  }
+};
+
+// ============================================================================
+// SECTION 8 — TIMESTAMP
+// ============================================================================
+
+const TimestampDetector = {
+  detect(normalizedEntries, idRegistry) {
+    const findings = [];
+    const idTimestamps = new Map();
+
+    normalizedEntries.forEach(rec => {
+      if (!rec.resBody || rec.resBody.length < 50 || rec.resBody.length > 300000) return;
+      try {
+        const obj = JSON.parse(rec.resBody);
+        const walk = (node, prefix) => {
+          if (!node || typeof node !== 'object') return;
+          Object.entries(node).forEach(([k, v]) => {
+            if (/created|date|time|ts|epoch|generated/i.test(k) && /^\d{10,13}$|^\d{4}-\d{2}/.test(String(v))) {
+              const path = prefix ? prefix + '.' + k : k;
+              if (!idTimestamps.has(rec.path)) idTimestamps.set(rec.path, []);
+              idTimestamps.get(rec.path).push({ id: v, field: path, ts: new Date(v).getTime() });
+            }
+            if (typeof v === 'object') walk(v, prefix ? prefix + '.' + k : k);
+          });
+        };
+        walk(obj, '');
+      } catch (_) {}
+    });
+
+    normalizedEntries.forEach(rec => {
+      if (!rec.path || !idRegistry) return;
+      const timestamps = idTimestamps.get(rec.path) || [];
+      if (timestamps.length < 2) return;
+
+      const times = timestamps.map(t => t.ts).filter(t => !isNaN(t));
+      if (times.length < 2) return;
+      const minTime = Math.min(...times);
+      const maxTime = Math.max(...times);
+      const spread = maxTime - minTime;
+
+      if (spread < 90000 && STATE.sessions && STATE.sessions.length > 1) {
+        findings.push({
+          id: `timestamp-${rec.path}`,
+          type: 'timestamp-correlation',
+          title: `Multiple object creation timestamps in tight window (${Math.round(spread / 1000)}s)`,
+          severity: 'MEDIUM',
+          confidence: 'MEDIUM',
+          score: 26 * 0.65 + 10,
+          description: `Objects on ${rec.path} created within ${Math.round(spread / 1000)}s. ` +
+            `Si IDs son secuenciales E creación es tight-windowed, riesgo de enumeración aumenta.`,
+          recommendation: 'Correlate IDs with creation timestamps. Si IDs incrementan linealmente, atacantes pueden predecir IDs futuros.',
+          evidence: {
+            path: rec.path,
+            timestamps: timestamps.slice(0, 10),
+            spreadSeconds: Math.round(spread / 1000)
+          },
+          relatedPaths: [rec.path],
+          tags: ['timing', 'prediction']
+        });
+      }
+    });
+
+    return findings;
+  }
+};
+
+// ============================================================================
+// SECTION 9 — CORS + BOLA
+// ============================================================================
+
+const CORSBolaDetector = {
+  detect(normalizedEntries) {
+    const findings = [];
+    const seenPaths = new Set();
+
+    normalizedEntries.forEach(rec => {
+      if (!rec.original.response?.headers) return;
+      const headers = rec.original.response.headers;
+      const hasAllowOrigin = headers.some(h => /access-control-allow-origin/i.test(h.name));
+      if (!hasAllowOrigin) return;
+
+      const allowOrigin = headers.find(h => /access-control-allow-origin/i.test(h.name))?.value;
+      if (!allowOrigin || allowOrigin === 'null') return;
+
+      const pathSegments = rec.path.split('/').filter(Boolean);
+      const hasPathId = pathSegments.some(seg => Utils.looksLikeObjectId(seg));
+      if (!hasPathId) return;
+
+      const sig = rec.path;
+      if (seenPaths.has(sig)) return;
+      seenPaths.add(sig);
+
+      findings.push({
+        id: `cors-bola-${sig}`,
+        type: 'cors-bola',
+        title: `CORS + object ID in path: ${Utils.short(rec.path, 50)}`,
+        severity: 'HIGH',
+        confidence: 'HIGH',
+        score: 80,
+        description: `Endpoint ${rec.method} ${rec.path} has CORS enabled (ACAO: ${allowOrigin}) AND accepts object ID in path. ` +
+          `External attacker can call endpoint from their domain + enumerate/modify objects cross-origin.`,
+        recommendation: 'Restrict ACAO to known origins. Ensure object-level auth independent of origin.',
+        evidence: {
+          path: rec.path,
+          method: rec.method,
+          corsHeader: allowOrigin
+        },
+        relatedPaths: [rec.path],
+        tags: ['cors', 'bola', 'cross-origin']
+      });
+    });
+
+    return findings;
+  }
+};
+
+// ============================================================================
+// SECTION 10 — AUTH FINGERPRINT
+// ============================================================================
+
+const AuthFingerprint = {
+  fingerprint(entry) {
+    const headers = entry?.request?.headers || [];
+    const auth = headers.find(h => /authorization|api[-_]?key|x-auth|x-api[-_]?key|bearer|x-access[-_]?token/i.test(h.name));
+    if (!auth || !auth.value) return 'NO_AUTH';
+    const v = auth.value.trim();
+    if (v.length < 12) return v.slice(0, 8);
+    return v.slice(0, 10) + '…' + v.slice(-6);
+  },
+
+  enrichRegistry(idRegistry, normalizedEntries) {
+    if (!idRegistry) return;
+    idRegistry.forEach((rec) => {
+      rec.authFingerprints = new Set();
+      rec.sightings.forEach(s => {
+        const entry = normalizedEntries[s.nIdx];
+        if (!entry) return;
+        const fp = this.fingerprint(entry.original || entry);
+        rec.authFingerprints.add(fp);
+        s.authFp = fp;
+      });
+    });
+  },
+
+  detectCrossAuth(idRegistry) {
+    const findings = [];
+    if (!idRegistry) return findings;
+
+    idRegistry.forEach((rec, value) => {
+      const fps = rec.authFingerprints ? [...rec.authFingerprints] : [];
+      const real = fps.filter(f => f !== 'NO_AUTH');
+      if (real.length < 2 && !(real.length >= 1 && fps.includes('NO_AUTH'))) return;
+      if (fps.length < 2) return;
+
+      const severity = fps.includes('NO_AUTH') ? 'CRITICAL' : 'HIGH';
+      const confidence = real.length >= 2 ? 'HIGH' : 'MEDIUM';
+
+      findings.push({
+        id: `crossauth-${value}`,
+        type: 'cross-auth',
+        title: `Mismo object ID bajo ${fps.length} contextos de auth distintos`,
+        severity,
+        confidence,
+        score: (severity === 'CRITICAL' ? 100 : 62) * (confidence === 'HIGH' ? 1.0 : 0.65) + 18,
+        description: `ID "${Utils.short(value, 32)}" visto con fingerprints de auth distintos: ${fps.slice(0, 4).join(' | ')}. ` +
+          `Sugiere que el backend puede no estar atando el objeto al principal autenticado.`,
+        recommendation: 'Validar con dos sesiones reales. Si User A puede operar sobre User B\'s ID, es BOLA confirmado.',
+        evidence: {
+          id: value,
+          authFingerprints: fps.slice(0, 6),
+          paths: [...(rec.paths || [])].slice(0, 8),
+          methods: [...(rec.methods || [])],
+          sightings: (rec.sightings || []).length
+        },
+        relatedIds: [value],
+        relatedPaths: [...(rec.paths || [])],
+        tags: ['bola', 'cross-auth', 'high-signal']
+      });
+    });
+
+    return findings;
+  }
+};
+
+// ============================================================================
+// SECTION 11 — FINDING ENGINE
+// ============================================================================
+
+const FindingEngine = {
+  run(idRegistry, endpointMap, normalizedEntries) {
+    let all = [];
+
+    all = all.concat(BolaAnalyzers.sequential(idRegistry));
+    all = all.concat(BolaAnalyzers.arithmeticSequences(idRegistry).filter(Boolean));
+    all = all.concat(BolaAnalyzers.pathIds(idRegistry, endpointMap));
+    all = all.concat(BolaAnalyzers.crossMethod(idRegistry));
+    all = all.concat(BolaAnalyzers.authless(idRegistry, endpointMap));
+    all = all.concat(BolaAnalyzers.multiSource(idRegistry));
+    all = all.concat(BolaAnalyzers.sensitiveParams(idRegistry, normalizedEntries));
+    all = all.concat(BolaAnalyzers.uuidAnalysis(idRegistry));
+    all = all.concat(BolaAnalyzers.idHarvestPoints(idRegistry, endpointMap));
+    all = all.concat(BolaAnalyzers.requestResponseIdEcho(normalizedEntries, idRegistry));
+    all = all.concat(BolaAnalyzers.massIdInBody(normalizedEntries, idRegistry));
+    all = all.concat(BolaAnalyzers.ownershipHints(normalizedEntries, idRegistry));
+
+    all = all.concat(GraphQLExtractor.detectMutationBola(normalizedEntries, idRegistry));
+    all = all.concat(CrossSessionDetector.detect(idRegistry));
+    all = all.concat(TimestampDetector.detect(normalizedEntries, idRegistry));
+    all = all.concat(CORSBolaDetector.detect(normalizedEntries));
+    all = all.concat(AuthFingerprint.detectCrossAuth(idRegistry));
+
+    all.forEach(f => {
+      f.cvss = CVSS31.scoreForFinding(f);
+    });
+
+    const seen = new Set();
+    all = all.filter(f => {
+      if (!f || !f.id) return false;
+      if (seen.has(f.id)) return false;
+      seen.add(f.id);
+      return true;
+    });
+    all.forEach(f => { f.score = Math.round(f.score || 0); });
+    all.sort((a, b) => b.score - a.score);
+
+    return all;
+  },
+
+  stats(findings) {
+    return {
+      total: findings.length,
+      critical: findings.filter(f => f.severity === 'CRITICAL').length,
+      high: findings.filter(f => f.severity === 'HIGH').length,
+      medium: findings.filter(f => f.severity === 'MEDIUM').length,
+      low: findings.filter(f => f.severity === 'LOW').length,
+      crossSession: findings.filter(f => f.type === 'cross-session').length,
+      graphql: findings.filter(f => f.type === 'graphql-mutation-bola').length,
+      corsBola: findings.filter(f => f.type === 'cors-bola').length,
+      sequential: findings.filter(f => f.type === 'sequential').length,
+      path: findings.filter(f => f.type === 'path').length,
+      authless: findings.filter(f => f.type === 'authless').length,
+      harvest: findings.filter(f => f.type === 'harvest').length,
+      ownership: findings.filter(f => f.type === 'ownership-hint').length,
+      criticalCvss: findings.filter(f => f.cvss && f.cvss.baseScore >= 9.0).length
+    };
+  }
+};
+
+// ============================================================================
+// SECTION 12 — MAIN PROCESSING
+// ============================================================================
+
+function processHar(rawText, opts = {}) {
+  const bar = document.getElementById('progress-bar');
+  bar.style.width = '10%';
+
+  let raw;
+  try {
+    raw = JSON.parse(rawText);
+  } catch (err) {
+    Utils.toast('Error parseando HAR: ' + err.message);
+    bar.style.width = '0%';
+    return false;
+  }
+
+  const sessionLabel = opts.sessionLabel || ('S' + (STATE.sessionCounter + 1));
+  HarNormalizer._currentSessionLabel = sessionLabel;
+
+  bar.style.width = '25%';
+  const batch = HarNormalizer.normalize(raw);
+
+  if (batch.length === 0) {
+    Utils.toast('Sesión ' + sessionLabel + ': sin requests del target');
+    bar.style.width = '0%';
+    return false;
+  }
+
+  if (opts.append && STATE.normalized.length > 0) {
+    const base = STATE.normalized.length;
+    batch.forEach((rec, i) => { rec.nIdx = base + i; rec.idx = base + i; });
+    STATE.normalized = STATE.normalized.concat(batch);
+  } else {
+    batch.forEach((rec, i) => { rec.nIdx = i; rec.idx = i; });
+    STATE.normalized = batch;
+    STATE.sessions = [];
+    STATE.sessionCounter = 0;
+  }
+
+  STATE.sessionCounter += 1;
+  STATE.sessions.push({
+    label: sessionLabel,
+    fileName: opts.fileName || 'har',
+    entryCount: batch.length,
+    hostHint: (batch[0] && batch[0].host) || ''
+  });
+
+  STATE.entries = STATE.normalized.map(n => n.original);
+
+  bar.style.width = '45%';
+  STATE.idRegistry = IdExtractor.extract(STATE.normalized);
+
+  AuthFingerprint.enrichRegistry(STATE.idRegistry, STATE.normalized);
+
+  try {
+    STATE.idRegistry.forEach((rec) => {
+      if (!rec.sessions) rec.sessions = new Set();
+      rec.sightings.forEach(s => {
+        const entry = STATE.normalized[s.nIdx];
+        if (entry && entry.sessionLabel) rec.sessions.add(entry.sessionLabel);
+        if (s.sessionLabel) rec.sessions.add(s.sessionLabel);
+      });
+    });
+  } catch (e) { console.warn('session tagging', e); }
+
+  bar.style.width = '60%';
+  STATE.endpointMap = EndpointMapper.build(STATE.normalized, STATE.idRegistry);
+
+  bar.style.width = '78%';
+  STATE.findings = FindingEngine.run(STATE.idRegistry, STATE.endpointMap, STATE.normalized);
+
+  // Load previous triage if same host
+  Storage.loadTriage();
+
+  bar.style.width = '92%';
+  updateAllUI();
+
+  bar.style.width = '100%';
+  setTimeout(() => { bar.style.width = '0%'; }, 500);
+
+  document.getElementById('export-btn').disabled = false;
+  document.getElementById('empty-state').style.display = 'none';
+  showTab('dashboard');
+
+  const st = FindingEngine.stats(STATE.findings);
+  const sessInfo = STATE.sessions.map(s => s.label).join('+') || sessionLabel;
+  Utils.toast(`🦑 KRAKEN v4.0 APEX listo [${sessInfo}] — ${st.total} candidatos (${st.critical} CRITICAL, ${st.high} HIGH, ${st.crossSession} CROSS-SESSION)`);
+  return true;
+}
+
+// ============================================================================
+// SECTION 13 — UI RENDERING
+// ============================================================================
+
+function updateAllUI() {
+  renderStats();
+  renderCandidateList();
+  renderDashboard();
+  renderFindingsPanel();
+  renderRegistry();
+  renderGraph();
+  renderSessionDiff();
+  updateSessionBadge();
+}
+
+function updateSessionBadge() {
+  const badge = document.getElementById('session-badge');
+  if (!badge) return;
+  if (STATE.sessions && STATE.sessions.length > 1) {
+    badge.textContent = '🦑 ' + STATE.sessions.map(s => s.label).join('+') + ' multi-session';
+  } else if (STATE.sessions && STATE.sessions.length === 1) {
+    badge.textContent = 'Session ' + STATE.sessions[0].label;
+  } else {
+    badge.textContent = '';
+  }
+}
+
+function renderStats() {
+  const st = FindingEngine.stats(STATE.findings);
+  document.getElementById('stat-total').textContent = st.total;
+  document.getElementById('stat-critical').textContent = st.critical;
+  document.getElementById('stat-high').textContent = st.high;
+  document.getElementById('stat-cross-session').textContent = st.crossSession;
+  document.getElementById('stat-graphql').textContent = st.graphql;
+  document.getElementById('stat-ids').textContent = STATE.idRegistry ? STATE.idRegistry.size : 0;
+  document.getElementById('stat-eps').textContent = STATE.endpointMap ? STATE.endpointMap.size : 0;
+  document.getElementById('stat-critical-cvss').textContent = st.criticalCvss;
+  document.getElementById('badge-findings').textContent = st.total;
+  if (st.critical > 0) {
+    document.getElementById('badge-findings').classList.add('crit');
+  } else {
+    document.getElementById('badge-findings').classList.remove('crit');
+  }
+}
+
+function getFilteredFindings() {
+  let list = STATE.findings.slice();
+
+  if (STATE.viewMode !== 'candidates') {
+    if (STATE.viewMode === 'cross-session') list = list.filter(f => f.type === 'cross-session');
+    else if (STATE.viewMode === 'graphql') list = list.filter(f => f.type === 'graphql-mutation-bola');
+    else if (STATE.viewMode === 'timestamp') list = list.filter(f => f.type === 'timestamp-correlation');
+    else if (STATE.viewMode === 'cors') list = list.filter(f => f.type === 'cors-bola');
+  }
+
+  if (STATE.severityFilter === 'critical') list = list.filter(f => f.severity === 'CRITICAL');
+  else if (STATE.severityFilter === 'high') list = list.filter(f => f.severity === 'HIGH');
+  else if (STATE.severityFilter === 'medium') list = list.filter(f => f.severity === 'MEDIUM');
+
+  // Noise filter: hide LOW and low-value MEDIUM
+  if (STATE.noiseFilter) {
+    list = list.filter(f => {
+      if (f.severity === 'LOW') return false;
+      if (f.severity === 'MEDIUM' && (f.score || 0) < 35) return false;
+      if (STATE.triage[f.id] === 'fp') return false;
+      return true;
+    });
+  }
+
+  const q = STATE.searchQuery.toLowerCase();
+  if (q) {
+    list = list.filter(f =>
+      (f.title || '').toLowerCase().includes(q) ||
+      (f.description || '').toLowerCase().includes(q) ||
+      (f.relatedPaths || []).some(p => p.toLowerCase().includes(q)) ||
+      (f.relatedIds || []).some(id => String(id).toLowerCase().includes(q))
+    );
+  }
+
+  if (STATE.sortMode === 'score') list.sort((a, b) => b.score - a.score);
+  else if (STATE.sortMode === 'cvss') {
+    list.sort((a, b) => (b.cvss?.baseScore || 0) - (a.cvss?.baseScore || 0));
+  } else if (STATE.sortMode === 'conf') {
+    const order = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+    list.sort((a, b) => (order[a.confidence] || 9) - (order[b.confidence] || 9));
+  } else if (STATE.sortMode === 'path') {
+    list.sort((a, b) => (a.relatedPaths?.[0] || '').localeCompare(b.relatedPaths?.[0] || ''));
+  }
+
+  return list;
+}
+
+function renderCandidateList() {
+  const list = document.getElementById('candidate-list');
+  const items = getFilteredFindings();
+  document.getElementById('list-count').textContent = items.length + ' items';
+
+  if (!items.length) {
+    list.innerHTML = '<div class="no-results">🔍 Sin candidatos con los filtros actuales</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  const frag = document.createDocumentFragment();
+
+  items.slice(0, 450).forEach((f, idx) => {
+    const row = document.createElement('div');
+    const sevClass = (f.severity || '').toLowerCase();
+    row.className = 'cand-row ' + (sevClass === 'critical' ? 'critical' : sevClass === 'high' ? 'high' : '');
+    if (STATE.selectedFinding && STATE.selectedFinding.id === f.id) row.classList.add('selected');
+    if (STATE.triage[f.id] === 'fp') row.classList.add('triaged-fp');
+    if (STATE.triage[f.id] === 'confirmed') row.classList.add('triaged-confirmed');
+
+    const path = (f.relatedPaths && f.relatedPaths[0]) || f.evidence?.path || '—';
+    const method = (f.evidence?.methods && f.evidence.methods[0]) || (f.evidence?.method) || '—';
+    const scoreClass = f.score >= 85 ? 'score-crit' : f.score >= 50 ? 'score-high' : f.score >= 25 ? 'score-med' : 'score-low';
+    const cvssScore = (f.cvss?.baseScore || 0).toFixed(1);
+    const triageIcon = STATE.triage[f.id] === 'confirmed' ? '✅' : STATE.triage[f.id] === 'fp' ? '❌' : STATE.triage[f.id] === 'interesting' ? '⭐' : '·';
+
+    row.innerHTML = `
+      <div><span class="method-tag method-${method}">${method}</span></div>
+      <div><span class="status-tag">${f.severity?.slice(0,4) || '—'}</span></div>
+      <div class="cand-path" title="${Utils.esc(f.title)}">${Utils.esc(Utils.short(path, 46))}</div>
+      <div class="cand-score ${scoreClass}">${f.score}</div>
+      <div class="cand-cvss">${cvssScore}</div>
+      <div class="cand-conf">${f.confidence || '—'}</div>
+      <div class="cand-triage" title="Triage">${triageIcon}</div>
+    `;
+    row.addEventListener('click', () => {
+      STATE.selectedIndex = idx;
+      selectFinding(f, row);
+    });
+    frag.appendChild(row);
+  });
+
+  list.appendChild(frag);
+}
+
+function selectFinding(f, rowEl) {
+  document.querySelectorAll('.cand-row.selected').forEach(r => r.classList.remove('selected'));
+  if (rowEl) rowEl.classList.add('selected');
+  STATE.selectedFinding = f;
+  renderEvidence(f);
+  showTab('evidence');
+}
+
+function renderDashboard() {
+  const st = FindingEngine.stats(STATE.findings);
+  const cards = document.getElementById('dash-cards');
+  cards.innerHTML = `
+    <div class="dash-card">
+      <div class="dash-card-label">Candidatos BOLA</div>
+      <div class="dash-card-value">${st.total}</div>
+      <div class="dash-card-sub">${st.critical} CRITICAL · ${st.high} HIGH</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-label">CVSS 9.0+</div>
+      <div class="dash-card-value">${st.criticalCvss}</div>
+      <div class="dash-card-sub">high-impact</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-label">Cross-Session</div>
+      <div class="dash-card-value">${st.crossSession}</div>
+      <div class="dash-card-sub">multi-HAR signal</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-label">GraphQL Mutations</div>
+      <div class="dash-card-value">${st.graphql}</div>
+      <div class="dash-card-sub">direct input</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-label">IDs extraídos</div>
+      <div class="dash-card-value">${STATE.idRegistry ? STATE.idRegistry.size : 0}</div>
+      <div class="dash-card-sub">path, query, body, response</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-label">Endpoints únicos</div>
+      <div class="dash-card-value">${STATE.endpointMap ? STATE.endpointMap.size : 0}</div>
+      <div class="dash-card-sub">superficie de ataque</div>
+    </div>
+  `;
+
+  const ctx = document.getElementById('dash-chart')?.getContext('2d');
+  if (ctx) {
+    if (STATE.charts.dash) STATE.charts.dash.destroy();
+    STATE.charts.dash = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Sequential','Path','Cross-Method','No-Auth','GraphQL','Cross-Session','CORS','Harvest'],
+        datasets: [{
+          label: 'Findings',
+          data: [
+            STATE.findings.filter(f => f.type === 'sequential').length,
+            STATE.findings.filter(f => f.type === 'path').length,
+            STATE.findings.filter(f => f.type === 'crossmethod').length,
+            STATE.findings.filter(f => f.type === 'authless').length,
+            st.graphql,
+            st.crossSession,
+            STATE.findings.filter(f => f.type === 'cors-bola').length,
+            st.harvest || 0
+          ],
+          backgroundColor: [
+            'rgba(233,30,99,0.55)',
+            'rgba(180,74,255,0.55)',
+            'rgba(255,176,32,0.55)',
+            'rgba(0,229,255,0.55)',
+            'rgba(156,39,176,0.55)',
+            'rgba(244,67,54,0.55)',
+            'rgba(255,193,7,0.55)',
+            'rgba(0,200,150,0.55)'
+          ],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { color: '#8b95a8', stepSize: 1 }, grid: { color: '#161c2a' } },
+          x: { ticks: { color: '#8b95a8', font: { size: 9 } }, grid: { display: false } }
+        },
+        responsive: true,
+        maintainAspectRatio: false
+      }
+    });
+  }
+
+  const top = document.getElementById('dash-top-findings');
+  const topItems = STATE.findings.slice(0, 6);
+  if (!topItems.length) {
+    top.innerHTML = '<div class="no-results">Sin hallazgos todavía</div>';
+    return;
+  }
+  top.innerHTML = topItems.map(f => `
+    <div class="finding-card ${(f.severity||'').toLowerCase()}" style="cursor:pointer" data-fid="${Utils.esc(f.id)}">
+      <div class="finding-header">
+        <div class="finding-title">${Utils.esc(f.title)}</div>
+        <span class="sev-badge sev-${(f.severity||'').toLowerCase()}">${f.severity}</span>
+        <span class="conf-badge conf-${f.confidence}">${f.confidence}</span>
+        ${f.cvss ? `<span class="cvss-badge">CVSS ${f.cvss.baseScore.toFixed(1)}</span>` : ''}
+      </div>
+      <div class="finding-desc">${Utils.esc(Utils.short(f.description, 160))}</div>
+    </div>
+  `).join('');
+
+  top.querySelectorAll('[data-fid]').forEach(el => {
+    el.addEventListener('click', () => {
+      const f = STATE.findings.find(x => x.id === el.dataset.fid);
+      if (f) selectFinding(f);
+    });
+  });
+}
+
+function renderFindingsPanel() {
+  const panel = document.getElementById('view-findings');
+  const items = STATE.findings;
+  if (!items.length) {
+    panel.innerHTML = '<div class="no-results">✅ No se generaron candidatos BOLA</div>';
+    return;
+  }
+
+  panel.innerHTML = items.map(f => {
+    const ev = f.evidence || {};
+    let evidenceText = '';
+    if (ev.ids) evidenceText += 'IDs: ' + ev.ids.slice(0, 12).join(' · ') + '\n';
+    if (ev.path) evidenceText += 'Path: ' + ev.path + '\n';
+    if (ev.paths) evidenceText += 'Paths: ' + ev.paths.slice(0, 6).join(' · ') + '\n';
+    if (ev.methods) evidenceText += 'Methods: ' + ev.methods.join(', ') + '\n';
+    if (ev.mutation) evidenceText += 'Mutation: ' + ev.mutation + '\n';
+
+    const triage = STATE.triage[f.id];
+
+    return `
+      <div class="finding-card ${(f.severity||'').toLowerCase()}">
+        <div class="finding-header">
+          <div class="finding-title">${Utils.esc(f.title)}</div>
+          <span class="sev-badge sev-${(f.severity||'').toLowerCase()}">${f.severity}</span>
+          <span class="conf-badge conf-${f.confidence}">${f.confidence}</span>
+          ${f.cvss ? `<span class="cvss-badge">CVSS ${f.cvss.baseScore.toFixed(1)}</span>` : ''}
+        </div>
+        <div class="finding-desc">${Utils.esc(f.description)}</div>
+        ${f.cvss ? `<div class="cvss-vector">${f.cvss.vector}</div>` : ''}
+        <div class="finding-meta">
+          <span>type: ${f.type}</span>
+          <span>score: ${f.score}</span>
+          ${triage ? `<span>triage: ${triage}</span>` : ''}
+        </div>
+        ${evidenceText ? `<div class="finding-evidence">${Utils.esc(evidenceText.trim())}</div>` : ''}
+        <div class="finding-reco">💡 ${Utils.esc(f.recommendation)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderRegistry() {
+  const el = document.getElementById('registry-content');
+  if (!STATE.idRegistry || STATE.idRegistry.size === 0) {
+    el.innerHTML = '<div class="no-results">Registro vacío</div>';
+    return;
+  }
+
+  const rows = [...STATE.idRegistry.entries()]
+    .map(([value, rec]) => ({ value, rec }))
+    .sort((a, b) => {
+      const sa = a.rec.sightings.length * 2 + a.rec.maxPathScore * 3 + (a.rec.sources.has('path') ? 10 : 0);
+      const sb = b.rec.sightings.length * 2 + b.rec.maxPathScore * 3 + (b.rec.sources.has('path') ? 10 : 0);
+      return sb - sa;
+    })
+    .slice(0, 300);
+
+  let html = `<table class="reg-table"><thead><tr>
+    <th>ID</th><th>Type</th><th>Sources</th><th>Methods</th><th>Paths</th><th>Sightings</th><th>Auth</th><th>Sessions</th>
+  </tr></thead><tbody>`;
+
+  rows.forEach(({ value, rec }) => {
+    const sessions = rec.sessions ? [...rec.sessions].join(',') : '—';
+    html += `<tr>
+      <td><span class="id-chip">${Utils.esc(Utils.short(value, 28))}</span></td>
+      <td>${rec.type}</td>
+      <td>${[...rec.sources].join(', ')}</td>
+      <td>${[...rec.methods].join(' ')}</td>
+      <td title="${Utils.esc([...rec.paths].join('\n'))}">${Utils.esc(Utils.short([...rec.paths][0] || '—', 40))}</td>
+      <td>${rec.sightings.length}</td>
+      <td>${rec.noAuthSightings > 0 ? '❌ ' + rec.noAuthSightings : '✅'}</td>
+      <td>${sessions}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+function renderGraph() {
+  const el = document.getElementById('graph-content');
+  if (!STATE.endpointMap || STATE.endpointMap.size === 0) {
+    el.innerHTML = '<div class="no-results">Sin datos de relaciones</div>';
+    return;
+  }
+
+  const eps = [...STATE.endpointMap.values()]
+    .filter(ep => ep.objectIds.size > 0)
+    .sort((a, b) => b.objectIds.size - a.objectIds.size)
+    .slice(0, 90);
+
+  let html = `<table class="reg-table"><thead><tr>
+    <th>Endpoint</th><th>Methods</th><th>Object IDs</th><th>Auth</th><th>Count</th>
+  </tr></thead><tbody>`;
+
+  eps.forEach(ep => {
+    const ids = [...ep.objectIds].slice(0, 8).map(id =>
+      `<span class="id-chip">${Utils.esc(Utils.short(id, 16))}</span>`
+    ).join(' ');
+    html += `<tr>
+      <td title="${Utils.esc(ep.path)}">${Utils.esc(Utils.short(ep.path, 50))}</td>
+      <td style="color:var(--accent)">${[...ep.methods].join(' ')}</td>
+      <td>${ids}${ep.objectIds.size > 8 ? ' …' : ''}</td>
+      <td>${ep.hasAuth && ep.noAuth ? 'MIX' : ep.hasAuth ? '✅' : '❌'}</td>
+      <td>${ep.count}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+function renderSessionDiff() {
+  const el = document.getElementById('diff-content');
+  if (!STATE.sessions || STATE.sessions.length < 2 || !STATE.idRegistry) {
+    el.innerHTML = '<div class="no-results">Carga al menos 2 HARs (User A + User B) para ver el diff de sesiones</div>';
+    return;
+  }
+
+  const sessionIds = {};
+  STATE.sessions.forEach(s => { sessionIds[s.label] = new Set(); });
+
+  STATE.idRegistry.forEach((rec, value) => {
+    const sessions = rec.sessions ? [...rec.sessions] : [];
+    sessions.forEach(lab => {
+      if (sessionIds[lab]) sessionIds[lab].add(value);
+    });
+  });
+
+  const labels = STATE.sessions.map(s => s.label);
+  const onlyA = [...(sessionIds[labels[0]] || [])].filter(id => !(sessionIds[labels[1]] || new Set()).has(id));
+  const onlyB = [...(sessionIds[labels[1]] || [])].filter(id => !(sessionIds[labels[0]] || new Set()).has(id));
+  const shared = [...(sessionIds[labels[0]] || [])].filter(id => (sessionIds[labels[1]] || new Set()).has(id));
+
+  let html = `
+    <div class="dash-grid" style="margin-bottom:14px">
+      <div class="dash-card">
+        <div class="dash-card-label">Solo ${labels[0]}</div>
+        <div class="dash-card-value" style="color:var(--danger)">${onlyA.length}</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-label">Compartidos</div>
+        <div class="dash-card-value" style="color:var(--cyan)">${shared.length}</div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-label">Solo ${labels[1]}</div>
+        <div class="dash-card-value" style="color:var(--accent)">${onlyB.length}</div>
+      </div>
+    </div>
+    <div class="section-title">IDs compartidos entre sesiones (señal fuerte de BOLA)</div>
+    <div class="diff-box">
+      ${shared.slice(0, 40).map(id => `<span class="id-chip diff-shared">${Utils.esc(Utils.short(id, 24))}</span>`).join(' ') || '—'}
+      ${shared.length > 40 ? ' …' : ''}
+    </div>
+    <div class="section-title">Solo en ${labels[0]}</div>
+    <div class="diff-box">
+      ${onlyA.slice(0, 30).map(id => `<span class="id-chip diff-only-a">${Utils.esc(Utils.short(id, 24))}</span>`).join(' ') || '—'}
+    </div>
+    <div class="section-title">Solo en ${labels[1]}</div>
+    <div class="diff-box">
+      ${onlyB.slice(0, 30).map(id => `<span class="id-chip diff-only-b">${Utils.esc(Utils.short(id, 24))}</span>`).join(' ') || '—'}
+    </div>
+  `;
+  el.innerHTML = html;
+}
+
+function renderEvidence(f) {
+  const el = document.getElementById('evidence-content');
+  if (!f) {
+    el.innerHTML = '<div class="no-results">Selecciona un candidato</div>';
+    return;
+  }
+
+  const ev = f.evidence || {};
+  const triage = STATE.triage[f.id] || null;
+
+  let html = `
+    <div class="finding-card ${(f.severity||'').toLowerCase()}">
+      <div class="finding-header">
+        <div class="finding-title">${Utils.esc(f.title)}</div>
+        <span class="sev-badge sev-${(f.severity||'').toLowerCase()}">${f.severity}</span>
+        <span class="conf-badge conf-${f.confidence}">${f.confidence}</span>
+        ${f.cvss ? `<span class="cvss-badge">CVSS ${f.cvss.baseScore.toFixed(1)}</span>` : ''}
+      </div>
+      <div class="finding-desc">${Utils.esc(f.description)}</div>
+      ${f.cvss ? `<div class="cvss-vector">${f.cvss.vector}</div>` : ''}
+      <div class="finding-reco">💡 ${Utils.esc(f.recommendation)}</div>
+    </div>
+
+    <div class="section-title">Triage</div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="triage-btn ${triage==='confirmed'?'active-confirmed':''}" onclick="setTriage('${Utils.esc(f.id)}','confirmed')">✅ Confirmed</button>
+      <button class="triage-btn ${triage==='interesting'?'active-interesting':''}" onclick="setTriage('${Utils.esc(f.id)}','interesting')">⭐ Interesting</button>
+      <button class="triage-btn ${triage==='fp'?'active-fp':''}" onclick="setTriage('${Utils.esc(f.id)}','fp')">❌ False Positive</button>
+      <button class="triage-btn" onclick="setTriage('${Utils.esc(f.id)}',null)">Clear</button>
+    </div>
+
+    <div class="section-title">Evidencia estructurada</div>
+    <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px;margin-bottom:12px">
+  `;
+
+  Object.entries(ev).forEach(([k, v]) => {
+    let display = v;
+    if (Array.isArray(v)) display = v.slice(0, 20).join(' · ');
+    else if (typeof v === 'object') display = JSON.stringify(v);
+    html += `<div class="kv-row"><span class="kv-key">${Utils.esc(k)}</span><span class="kv-val">${Utils.esc(String(display))}</span></div>`;
+  });
+
+  html += `</div>
+    <div class="section-title">IDs relacionados</div>
+    <div style="margin-bottom:12px">${(f.relatedIds || []).slice(0, 40).map(id =>
+      `<span class="id-chip">${Utils.esc(id)}</span>`
+    ).join(' ')}</div>
+    <div class="section-title">Paths relacionados</div>
+    <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-secondary)">
+      ${(f.relatedPaths || []).map(p => Utils.esc(p)).join('<br>')}
+    </div>
+  `;
+
+  el.innerHTML = html;
+  appendValidationPanel(f, el);
+}
+
+function setTriage(findingId, status) {
+  if (status === null) delete STATE.triage[findingId];
+  else STATE.triage[findingId] = status;
+  Storage.saveTriage();
+  renderCandidateList();
+  if (STATE.selectedFinding && STATE.selectedFinding.id === findingId) {
+    renderEvidence(STATE.selectedFinding);
+  }
+  Utils.toast(status ? `Triage: ${status}` : 'Triage cleared');
+}
+
+function appendValidationPanel(f, el) {
+  if (el.querySelector('.invictus-extra-panel')) return;
+
+  const panel = document.createElement('div');
+  panel.className = 'invictus-extra-panel';
+
+  const payloadPack = PayloadGenerator.buildIntruderPack(f);
+  const curl = CurlBuilder.forFinding(f);
+  const burp = BurpBuilder.forFinding(f);
+  const ffuf = FfufBuilder.forFinding(f);
+  const poc = PocGenerator.forFinding(f);
+
+  panel.innerHTML = `
+    <div class="section-title" style="margin-top:16px">⚡ Validación manual</div>
+    <div class="hunter-note">
+      1. Captura request autenticada de User A que opera sobre un object ID.<br>
+      2. Como User B, obtén un object ID que sea de User B.<br>
+      3. Sustituye el ID en la request de User A.<br>
+      4. Si se autoriza → BOLA confirmado.
+    </div>
+
+    <div class="finding-actions" style="margin-bottom:12px">
+      <button class="act-btn primary" onclick="copyText(\`${Utils.esc(burp).replace(/`/g,'\\`')}\`)">📋 Burp Repeater</button>
+      <button class="act-btn" onclick="copyText(\`${Utils.esc(ffuf).replace(/`/g,'\\`')}\`)">⚡ ffuf cmd</button>
+      <button class="act-btn" onclick="copyText(\`${Utils.esc(curl).replace(/`/g,'\\`')}\`)">📋 curl</button>
+      <button class="act-btn" onclick="copyText(\`${Utils.esc(poc).replace(/`/g,'\\`')}\`)">📝 H1 PoC</button>
+    </div>
+
+    <div class="section-title">Intruder / ffuf wordlist (smart)</div>
+    <pre class="finding-evidence" id="payload-pack" style="max-height:140px">${Utils.esc(payloadPack.split('\\n').slice(0, 35).join('\\n'))}</pre>
+    <button class="act-btn" onclick="copyToClipboard(document.getElementById('payload-pack').textContent)">📋 Copy Wordlist</button>
+
+    <div class="section-title" style="margin-top:12px">curl de referencia</div>
+    <pre class="finding-evidence" id="curl-box" style="max-height:100px">${Utils.esc(curl.split('\\n').slice(0, 14).join('\\n'))}</pre>
+  `;
+
+  el.appendChild(panel);
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => Utils.toast('✅ Copiado')).catch(() => Utils.toast('❌ Fallo'));
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => Utils.toast('✅ Copiado')).catch(() => Utils.toast('❌ Fallo'));
+}
+
+function showTab(tabName) {
+  document.querySelectorAll('.dtab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.dtab[data-tab="${tabName}"]`)?.classList.add('active');
+  document.querySelectorAll('.panel-view').forEach(p => p.classList.remove('visible'));
+  document.getElementById('empty-state').style.display = 'none';
+
+  const view = document.getElementById('view-' + tabName);
+  if (view) view.classList.add('visible');
+}
+
+function showReqRes(entry) {
+  if (!entry) return;
+  STATE.selectedEntry = entry;
+  showTab('reqres');
+
+  document.getElementById('rr-method').innerHTML =
+    `<span class="method-tag method-${entry.method}">${entry.method}</span>`;
+  document.getElementById('rr-url').textContent = entry.url;
+  document.getElementById('rr-status').innerHTML =
+    `<span class="status-tag status-${Utils.statusClass(entry.status)}">${entry.status}</span>`;
+  document.getElementById('rr-time').textContent = entry.time + ' ms';
+
+  renderRR('req', 'headers', entry);
+  renderRR('res', 'headers', entry);
+}
+
+function renderRR(side, part, rec) {
+  const el = document.getElementById(side === 'req' ? 'rr-req' : 'rr-res');
+  const e = rec.original;
+
+  if (side === 'req') {
+    if (part === 'headers') {
+      el.innerHTML = (e.request.headers || []).map(h =>
+        `<div><b>${Utils.esc(h.name)}:</b> ${Utils.esc(h.value)}</div>`
+      ).join('') || '—';
+    } else if (part === 'body') {
+      el.textContent = rec.reqBody || '—';
+    } else if (part === 'cookies') {
+      el.innerHTML = (e.request.cookies || []).map(c =>
+        `<div><b>${Utils.esc(c.name)}:</b> ${Utils.esc(c.value)}</div>`
+      ).join('') || '—';
+    }
+  } else {
+    if (part === 'headers') {
+      el.innerHTML = (e.response.headers || []).map(h =>
+        `<div><b>${Utils.esc(h.name)}:</b> ${Utils.esc(h.value)}</div>`
+      ).join('') || '—';
+    } else {
+      el.textContent = (rec.resBody || '').slice(0, 40000) || '—';
+    }
+  }
+}
+
+// ============================================================================
+// SECTION 14 — EXPORT + BUILDERS
+// ============================================================================
+
+const PayloadGenerator = {
+  buildIntruderPack(finding, max = 100) {
+    let lines = [];
+    lines.push(`# 🦑 KRAKEN v4.0 APEX — Smart Intruder pack`);
+    lines.push(`# Finding: ${finding.title}`);
+    lines.push(`# Type: ${finding.type} | Severity: ${finding.severity}`);
+    lines.push(`# Paths: ${(finding.relatedPaths || []).slice(0, 3).join(', ')}`);
+    lines.push('');
+
+    // Prefer high quality IDs
+    const ids = (finding.relatedIds || []).filter(id => Utils.looksLikeObjectId(id));
+    ids.slice(0, Math.min(120, max)).forEach(id => lines.push(id));
+
+    return lines.join('\n');
+  }
+};
+
+const CurlBuilder = {
+  forFinding(finding) {
+    if (!finding || !finding.relatedPaths || !finding.relatedPaths.length) {
+      return '# No linked request. Replay manually from HAR.';
+    }
+    const path = finding.relatedPaths[0];
+    const rec = STATE.normalized.find(n => n.path === path);
+    if (!rec) return `# Path ${path} not found`;
+
+    const method = rec.method || 'GET';
+    const url = rec.url;
+    const headers = (rec.original.request.headers || [])
+      .filter(h => !/^(content-length|host|connection)$/i.test(h.name))
+      .map(h => `-H '${h.name}: ${h.value.slice(0, 120)}'`);
+
+    let cmd = `curl -i -X ${method} '${url}'`;
+    if (headers.length) cmd += ' \\\n  ' + headers.join(' \\\n  ');
+    if (rec.reqBody) cmd += ` \\\n  --data-raw '${rec.reqBody.slice(0, 300)}'`;
+
+    return cmd;
+  }
+};
+
+const BurpBuilder = {
+  forFinding(finding) {
+    if (!finding || !finding.relatedPaths || !finding.relatedPaths.length) {
+      return '# No linked request.';
+    }
+    const path = finding.relatedPaths[0];
+    const rec = STATE.normalized.find(n => n.path === path);
+    if (!rec) return `# Path ${path} not found`;
+
+    const e = rec.original;
+    const method = rec.method || 'GET';
+    let urlObj;
+    try { urlObj = new URL(rec.url); } catch { return '# bad url'; }
+
+    let raw = `${method} ${urlObj.pathname}${urlObj.search} HTTP/1.1\r\n`;
+    raw += `Host: ${urlObj.host}\r\n`;
+
+    (e.request.headers || []).forEach(h => {
+      if (/^(host|content-length)$/i.test(h.name)) return;
+      raw += `${h.name}: ${h.value}\r\n`;
+    });
+
+    raw += '\r\n';
+    if (rec.reqBody) raw += rec.reqBody;
+
+    return raw;
+  }
+};
+
+const FfufBuilder = {
+  forFinding(finding) {
+    if (!finding || !finding.relatedPaths || !finding.relatedPaths.length) {
+      return '# No path';
+    }
+    const path = finding.relatedPaths[0];
+    const rec = STATE.normalized.find(n => n.path === path);
+    if (!rec) return `# Path not found`;
+
+    const sampleId = (finding.relatedIds || [])[0] || 'FUZZ';
+    let url = rec.url;
+    // replace first occurrence of sampleId with FUZZ
+    if (sampleId && sampleId !== 'FUZZ') {
+      url = url.replace(sampleId, 'FUZZ');
+    } else {
+      // try path segment
+      url = url.replace(/\/[0-9a-fA-F_-]{6,}\/?/, '/FUZZ/');
+    }
+
+    const headers = (rec.original.request.headers || [])
+      .filter(h => /authorization|cookie|x-api|content-type/i.test(h.name))
+      .map(h => `-H '${h.name}: ${h.value.slice(0, 80)}'`)
+      .join(' ');
+
+    return `ffuf -u '${url}' -w wordlist.txt ${headers} -mc 200,201,204 -t 20`;
+  }
+};
+
+const PocGenerator = {
+  forFinding(finding) {
+    const path = (finding.relatedPaths || [])[0] || 'N/A';
+    const ids = (finding.relatedIds || []).slice(0, 5).join(', ') || 'N/A';
+    return `## Steps to Reproduce
+
+1. Authenticate as **User A**.
+2. Capture a request that interacts with an object (path or parameter contains object ID).
+   - Example path: \`${path}\`
+3. Authenticate as **User B** and obtain a valid object ID belonging to User B.
+   - Sample IDs observed: \`${ids}\`
+4. Replay the request from step 2 as **User A**, replacing the original object ID with User B's ID.
+5. Observe that the server returns User B's data or successfully performs the state-changing operation.
+
+**Expected:** Access denied / 403 / empty owned-only response  
+**Actual:** Data or action of User B is returned/executed → **BOLA confirmed**
+
+**CVSS:** ${finding.cvss ? finding.cvss.baseScore.toFixed(1) + ' ' + finding.cvss.vector : 'N/A'}
+**Type:** ${finding.type}
+`;
+  }
+};
+
+const ExportEngine = {
+  generate() {
+    const fmt = STATE.exportFormat;
+    if (fmt === 'markdown') return this.markdown();
+    if (fmt === 'json') return this.json();
+    if (fmt === 'json-secure') return this.jsonSecure();
+    if (fmt === 'csv') return this.csv();
+    if (fmt === 'h1') return this.hackerone();
+    if (fmt === 'burp') return this.burp();
+    if (fmt === 'ffuf') return this.ffuf();
+    return '';
+  },
+
+  markdown() {
+    const st = FindingEngine.stats(STATE.findings);
+    let md = `# BOLA / IDOR Assessment Report — v4.0 APEX\n\n`;
+    md += `**Tool:** BOLA KRAKEN v${FRAMEWORK_VERSION}\n`;
+    md += `**Target:** \`${STATE.primaryHosts.join(', ') || 'unknown'}\`\n`;
+    md += `**Date:** ${new Date().toISOString().slice(0, 10)}\n`;
+    md += `**Sessions:** ${STATE.sessions.map(s => s.label).join(' + ') || 'S1'}\n`;
+    md += `**Total requests analyzed:** ${STATE.normalized.length}\n`;
+    md += `**Unique object IDs extracted:** ${STATE.idRegistry?.size || 0}\n`;
+    md += `**BOLA candidates:** ${st.total} (${st.critical} Critical, ${st.high} High, ${st.medium} Medium)\n`;
+    md += `**Cross-Session findings:** ${st.crossSession}\n`;
+    md += `**GraphQL Mutations:** ${st.graphql}\n`;
+    md += `**CVSS 9.0+:** ${st.criticalCvss}\n\n`;
+    md += `---\n\n## Executive Summary\n\n`;
+    md += `Este análisis se centró exclusivamente en Broken Object Level Authorization (API1:2023). ` +
+      `Se extrajeron identificadores de objetos desde múltiples fuentes, se construyó un registro de objetos, ` +
+      `se correlacionaron métodos HTTP, contexto de autenticación, y datos entre sesiones (multi-HAR).\n\n`;
+
+    STATE.findings.forEach((f, i) => {
+      const triage = STATE.triage[f.id] ? ` [${STATE.triage[f.id]}]` : '';
+      md += `### ${i + 1}. ${f.title}${triage}\n\n`;
+      md += `- **Type:** ${f.type}\n`;
+      md += `- **Severity:** ${f.severity}\n`;
+      md += `- **Confidence:** ${f.confidence}\n`;
+      md += `- **Score:** ${f.score}\n`;
+      if (f.cvss) md += `- **CVSS 3.1:** ${f.cvss.baseScore.toFixed(1)} (${f.cvss.vector})\n`;
+      md += `- **Description:** ${f.description}\n`;
+      md += `- **Recommendation:** ${f.recommendation}\n`;
+      if (f.relatedPaths?.length) md += `- **Paths:** \`${f.relatedPaths.slice(0, 5).join('`, `')}\`\n`;
+      if (f.relatedIds?.length) md += `- **Sample IDs:** \`${f.relatedIds.slice(0, 8).join('`, `')}\`\n`;
+      md += `\n---\n\n`;
+    });
+
+    return md;
+  },
+
+  json() {
+    return JSON.stringify({
+      meta: {
+        tool: 'BOLA KRAKEN',
+        version: FRAMEWORK_VERSION,
+        target: STATE.primaryHosts,
+        sessions: STATE.sessions,
+        requests: STATE.normalized.length,
+        idsExtracted: STATE.idRegistry?.size || 0,
+        generated: new Date().toISOString()
+      },
+      stats: FindingEngine.stats(STATE.findings),
+      findings: STATE.findings,
+      triage: STATE.triage
+    }, null, 2);
+  },
+
+  jsonSecure() {
+    const findings = STATE.findings.map(f => Storage.secureFinding(f));
+    return JSON.stringify({
+      meta: {
+        tool: 'BOLA KRAKEN',
+        version: FRAMEWORK_VERSION,
+        target: STATE.primaryHosts,
+        sessions: STATE.sessions.map(s => ({ label: s.label, entryCount: s.entryCount })),
+        requests: STATE.normalized.length,
+        idsExtracted: STATE.idRegistry?.size || 0,
+        generated: new Date().toISOString()
+      },
+      stats: FindingEngine.stats(STATE.findings),
+      findings: findings.map(f => ({
+        ...f,
+        cvss: STATE.findings.find(orig => orig.id === f.id)?.cvss
+      }))
+    }, null, 2);
+  },
+
+  csv() {
+    let csv = 'Severity,Confidence,CVSS,Score,Type,Title,Paths,RelatedIDCount,Triage\n';
+    STATE.findings.forEach(f => {
+      const paths = (f.relatedPaths || []).join('; ').replace(/"/g, '""');
+      const title = (f.title || '').replace(/"/g, '""');
+      const cvss = f.cvss ? f.cvss.baseScore.toFixed(1) : 'N/A';
+      const triage = STATE.triage[f.id] || '';
+      csv += `"${f.severity}","${f.confidence}","${cvss}",${f.score},"${f.type}","${title}","${paths}",${(f.relatedIds || []).length},"${triage}"\n`;
+    });
+    return csv;
+  },
+
+  hackerone() {
+    const top = STATE.findings.filter(f => f.severity === 'CRITICAL' || f.severity === 'HIGH').slice(0, 6);
+    if (!top.length) return 'No high/critical findings to template.';
+
+    let t = `# Broken Object Level Authorization (BOLA)\n\n`;
+    t += `## Summary\n\n`;
+    t += `The application exposes object identifiers (numeric / UUID / opaque) in API paths and parameters ` +
+      `without consistently enforcing object-level authorization. An authenticated attacker can ` +
+      `substitute object IDs belonging to other users and access or modify their resources.\n\n`;
+
+    t += `## Detections Performed\n\n`;
+    t += `- Multi-session correlation: ${STATE.sessions.length} user sessions analyzed\n`;
+    t += `- Cross-auth fingerprint + GraphQL mutation analysis\n`;
+    t += `- CORS+BOLA combo + sequential/arithmetic ID analysis\n\n`;
+
+    t += `## Steps to Reproduce\n\n`;
+    t += `1. Authenticate as User A and capture a request that operates on an object (path or parameter contains an object ID).\n`;
+    t += `2. Authenticate as User B (or use a second account) and obtain a valid object ID that belongs to User B.\n`;
+    t += `3. Replay the request from step 1 as User A, replacing the original object ID with User B's ID.\n`;
+    t += `4. Observe that the server returns User B's data or successfully performs the state-changing operation.\n\n`;
+
+    t += `## Top Findings\n\n`;
+    top.forEach((f, i) => {
+      t += `### ${i + 1}. ${f.title}\n`;
+      t += `- Type: ${f.type}\n`;
+      t += `- Severity: ${f.severity}\n`;
+      if (f.cvss) t += `- CVSS: ${f.cvss.baseScore.toFixed(1)} ${f.cvss.vector}\n`;
+      t += `- ${f.description}\n`;
+      if (f.relatedPaths?.length) t += `- Paths: \`${f.relatedPaths.slice(0, 3).join('`, `')}\`\n`;
+      if (f.relatedIds?.length) t += `- IDs: \`${f.relatedIds.slice(0, 5).join('`, `')}\`\n`;
+      t += `\n`;
+    });
+
+    t += `## Impact\n\n`;
+    t += `Successful exploitation allows an attacker to read, modify or delete resources belonging to other users, ` +
+      `leading to horizontal privilege escalation and potential data breach.\n\n`;
+
+    t += `## Remediation\n\n`;
+    t += `- Enforce object-level authorization on every endpoint that accepts an object identifier.\n`;
+    t += `- Prefer non-guessable identifiers (UUIDv4) over sequential integers.\n`;
+    t += `- Implement ownership checks independent of the authentication token validity.\n`;
+    t += `- For GraphQL, validate that mutation inputs cannot reference objects outside the user's scope.\n`;
+    t += `- For CORS endpoints, restrict \`Access-Control-Allow-Origin\` to known origins and validate object ownership per-request.\n`;
+
+    return t;
+  },
+
+  burp() {
+    const top = STATE.findings.filter(f => f.severity === 'CRITICAL' || f.severity === 'HIGH').slice(0, 5);
+    if (!top.length) return '# No high/critical findings';
+    return top.map(f => {
+      return `##### ${f.title}\n${BurpBuilder.forFinding(f)}\n\n`;
+    }).join('\n---\n\n');
+  },
+
+  ffuf() {
+    const top = STATE.findings.filter(f => f.severity === 'CRITICAL' || f.severity === 'HIGH').slice(0, 5);
+    if (!top.length) return '# No high/critical findings';
+    return top.map(f => {
+      return `# ${f.title}\n${FfufBuilder.forFinding(f)}\n\n# Wordlist:\n${(f.relatedIds || []).slice(0, 30).join('\n')}\n`;
+    }).join('\n---\n\n');
+  }
+};
+
+// ============================================================================
+// SECTION 15 — EVENT BINDINGS
+// ============================================================================
+
+function bindEvents() {
+  const fileInput = document.getElementById('file-input');
+  const dropZone = document.getElementById('drop-zone');
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files && e.target.files.length) loadFiles(e.target.files);
+  });
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files && e.dataTransfer.files.length) loadFiles(e.dataTransfer.files);
+  });
+
+  async function loadFiles(fileList) {
+    const files = [...fileList].filter(f => /\.(har|json)$/i.test(f.name));
+    if (!files.length) {
+      Utils.toast('Solo archivos .har o .json');
+      return;
+    }
+
+    document.getElementById('drop-zone').classList.add('has-file');
+    STATE.normalized = [];
+    STATE.sessions = [];
+    STATE.sessionCounter = 0;
+    STATE.findings = [];
+    STATE.idRegistry = null;
+    STATE.selectedIndex = -1;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const label = 'S' + (i + 1);
+      document.getElementById('drop-label').innerHTML =
+        `⏳ <strong>${Utils.esc(file.name)}</strong> → sesión ${label} (${i + 1}/${files.length})…`;
+
+      const text = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => resolve(ev.target.result);
+        reader.onerror = () => reject(new Error('read failed'));
+        reader.readAsText(file);
+      });
+
+      const ok = processHar(text, {
+        sessionLabel: label,
+        fileName: file.name,
+        append: i > 0
+      });
+      if (!ok && files.length === 1) return;
+    }
+
+    const labels = STATE.sessions.map(s => s.label + '(' + s.entryCount + ')').join(' · ');
+    document.getElementById('drop-label').innerHTML =
+      `✅ <strong>${STATE.sessions.length} sesión(es)</strong> · ${labels}`;
+
+    if (STATE.sessions.length > 1) {
+      Utils.toast(`🦑 KRAKEN v4.0 multi-sesión: ${STATE.sessions.length} HARs correlacionados`);
+    }
+  }
+
+  document.getElementById('search-input').addEventListener('input', e => {
+    STATE.searchQuery = e.target.value.trim();
+    renderCandidateList();
+  });
+
+  document.querySelectorAll('.filter-chip[data-view]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip[data-view]').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      STATE.viewMode = chip.dataset.view;
+      renderCandidateList();
+    });
+  });
+
+  document.querySelectorAll('.filter-chip[data-sev]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip[data-sev]').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      STATE.severityFilter = chip.dataset.sev;
+      renderCandidateList();
+    });
+  });
+
+  document.getElementById('noise-toggle').addEventListener('click', function () {
+    STATE.noiseFilter = !STATE.noiseFilter;
+    this.classList.toggle('active', STATE.noiseFilter);
+    renderCandidateList();
+    Utils.toast(STATE.noiseFilter ? '🔇 Noise filter ON' : 'Noise filter OFF');
+  });
+
+  document.getElementById('sort-score').addEventListener('click', function () {
+    document.querySelectorAll('#left-toolbar .mini-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    STATE.sortMode = 'score';
+    renderCandidateList();
+  });
+
+  document.getElementById('sort-cvss').addEventListener('click', function () {
+    document.querySelectorAll('#left-toolbar .mini-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    STATE.sortMode = 'cvss';
+    renderCandidateList();
+  });
+
+  document.getElementById('sort-conf').addEventListener('click', function () {
+    document.querySelectorAll('#left-toolbar .mini-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    STATE.sortMode = 'conf';
+    renderCandidateList();
+  });
+
+  document.getElementById('sort-path').addEventListener('click', function () {
+    document.querySelectorAll('#left-toolbar .mini-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    STATE.sortMode = 'path';
+    renderCandidateList();
+  });
+
+  document.querySelectorAll('.dtab').forEach(tab => {
+    tab.addEventListener('click', () => showTab(tab.dataset.tab));
+  });
+
+  document.querySelectorAll('.rr-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const side = tab.dataset.side;
+      document.querySelectorAll(`.rr-tab[data-side="${side}"]`).forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      if (STATE.selectedEntry) renderRR(side, tab.dataset.part, STATE.selectedEntry);
+    });
+  });
+
+  document.getElementById('export-btn').addEventListener('click', () => {
+    document.getElementById('export-modal').classList.add('visible');
+    document.getElementById('export-textarea').value = ExportEngine.generate();
+  });
+
+  document.querySelectorAll('.fmt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      STATE.exportFormat = btn.dataset.fmt;
+      document.getElementById('export-textarea').value = ExportEngine.generate();
+    });
+  });
+
+  document.getElementById('modal-cancel').addEventListener('click', () => {
+    document.getElementById('export-modal').classList.remove('visible');
+  });
+
+  document.getElementById('modal-download').addEventListener('click', () => {
+    const text = document.getElementById('export-textarea').value;
+    const ext = { markdown: 'md', json: 'json', 'json-secure': 'json', csv: 'csv', h1: 'md', burp: 'txt', ffuf: 'txt' }[STATE.exportFormat] || 'txt';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `BOLA_KRAKEN_${STATE.primaryHosts[0] || 'report'}_${Date.now()}.${ext}`;
+    a.click();
+    Utils.toast('⬇ Reporte descargado');
+    document.getElementById('export-modal').classList.remove('visible');
+  });
+
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    STATE.entries = [];
+    STATE.normalized = [];
+    STATE.idRegistry = null;
+    STATE.endpointMap = null;
+    STATE.findings = [];
+    STATE.selectedFinding = null;
+    STATE.selectedEntry = null;
+    STATE.sessions = [];
+    STATE.sessionCounter = 0;
+    STATE.selectedIndex = -1;
+
+    document.getElementById('drop-zone').classList.remove('has-file');
+    document.getElementById('drop-label').innerHTML =
+      '📡 Arrastra 1 o más <strong>HAR</strong> (User A + User B) → caza BOLA multi-sesión';
+    document.getElementById('export-btn').disabled = true;
+    document.getElementById('candidate-list').innerHTML =
+      '<div class="no-results">📂 Carga un HAR de producción para iniciar el motor BOLA</div>';
+    document.getElementById('empty-state').style.display = 'flex';
+    document.querySelectorAll('.panel-view').forEach(p => p.classList.remove('visible'));
+    ['total','critical','high','cross-session','graphql','ids','eps','critical-cvss'].forEach(id => {
+      const el = document.getElementById('stat-' + id);
+      if (el) el.textContent = '0';
+    });
+    const badge = document.getElementById('badge-findings');
+    if (badge) {
+      badge.textContent = '0';
+      badge.classList.remove('crit');
+    }
+    document.getElementById('session-badge').textContent = '';
+    Utils.toast('Estado reiniciado');
+  });
+
+  // Keyboard navigation
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.getElementById('export-modal').classList.remove('visible');
+    }
+    if (e.ctrlKey && e.key === 'k') {
+      e.preventDefault();
+      document.getElementById('search-input')?.focus();
+    }
+
+    // j / k navigation when not in input
+    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+
+    const items = getFilteredFindings();
+    if (e.key === 'j' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (STATE.selectedIndex < items.length - 1) {
+        STATE.selectedIndex++;
+        const f = items[STATE.selectedIndex];
+        if (f) {
+          selectFinding(f);
+          // scroll into view
+          const rows = document.querySelectorAll('.cand-row');
+          if (rows[STATE.selectedIndex]) rows[STATE.selectedIndex].scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }
+    if (e.key === 'k' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (STATE.selectedIndex > 0) {
+        STATE.selectedIndex--;
+        const f = items[STATE.selectedIndex];
+        if (f) {
+          selectFinding(f);
+          const rows = document.querySelectorAll('.cand-row');
+          if (rows[STATE.selectedIndex]) rows[STATE.selectedIndex].scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }
+    if (e.key === 'Enter' && STATE.selectedFinding) {
+      showTab('evidence');
+    }
+  });
+
+  // Resizable left panel
+  const handle = document.getElementById('resize-handle');
+  const leftPanel = document.getElementById('left-panel');
+  let isResizing = false;
+
+  handle.addEventListener('mousedown', (e) => {
+    isResizing = true;
+    handle.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!isResizing) return;
+    const newWidth = Math.min(Math.max(e.clientX, 280), window.innerWidth * 0.7);
+    leftPanel.style.width = newWidth + 'px';
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (isResizing) {
+      isResizing = false;
+      handle.classList.remove('dragging');
+      document.body.style.cursor = '';
+    }
+  });
+}
+
+bindEvents();
+
+console.log('%c🦑 BOLA KRAKEN v' + FRAMEWORK_VERSION + ' — APEX', 'color:#00ff9d;font-weight:bold;font-size:16px');
+console.log('%c✨ Hardened anti-noise · Triage · Session Diff · Burp/ffuf · Keyboard nav · Smart wordlists · High-value boost', 'color:#8b95a8');
+console.log('%cHappy hunting. Validate everything manually. Manual confirmation is mandatory.', 'color:#ffb020');
+</script>
+</body>
+</html>
